@@ -184,6 +184,10 @@ class PlayerViewModel(EventDispatcher):
     @mainthread
     def _set_playing_state(self, state):
         self.is_playing = state
+        if state:
+            self.start_ticking()
+        else:
+            self.stop_ticking()
 
     def _current(self):
         """The track that should be playing (None when there is none)."""
