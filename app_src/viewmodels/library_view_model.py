@@ -129,6 +129,8 @@ class LibraryViewModel(EventDispatcher):
                                 "audio found")
             return
         self.status_text = f"{len(tracks)} songs added"
+        if len(self.player_repo.current_playlist) == 0:
+            self.player_repo.current_playlist = self.tracks
         self.load_artwork(tracks)
 
     # ------------------------------------------------------------------ #

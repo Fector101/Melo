@@ -56,11 +56,12 @@ class PlayerHost(FloatLayout):
                 art=self._on_state,
                 is_playing=self._on_state,
                 loop_enabled=self._on_state,
-                can_next=self._on_state,
                 duration=self._on_state,
                 current_track=self._on_state,
                 position=self._on_position,
-                playlist_query=self._show_search_query_banner
+                playlist_query=self._show_search_query_banner,
+                can_next=self._on_state,
+                can_prev=self._on_state
         )
         self._on_state(vm, None)
         self._on_position(vm, vm.position)
@@ -73,8 +74,9 @@ class PlayerHost(FloatLayout):
         bar.art = vm.art
         bar.playing = vm.is_playing
         bar.loop_on = vm.loop_enabled
-        bar.next_enabled = vm.can_next
         bar.total = vm.duration
+        bar.next_enabled = vm.can_next
+        bar.prev_enabled = vm.can_prev
 
     def _on_position(self, _instance, value):
         self.player.position = value

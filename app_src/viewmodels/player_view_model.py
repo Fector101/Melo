@@ -43,6 +43,9 @@ class PlayerViewModel(EventDispatcher):
     #: Whether another track follows the current one in the playlist.
     can_next = BooleanProperty(False)
 
+    #: Whether a track is loaded, so "previous" can restart or step back.
+    can_prev = BooleanProperty(False)
+
     #: Whether the user is dragging the seek bar (the ticker keeps quiet).
     is_seeking = BooleanProperty(False)
 
@@ -71,7 +74,7 @@ class PlayerViewModel(EventDispatcher):
         self._library_viewmodel.bind(tracks=self._on_tracks_changed)
 
         self._playback_repository.set_on_track_end(self._on_track_end)
-        self._playback_repository.set_transport_callbacks(on_next=self.next_track, on_previous=self.previous_track)
+        self._update_transport_callbacks()
         self._playback_repository.set_on_playing_state_change(self._set_playing_state)
 
     # ------------------------------------------------------------------ #
@@ -105,7 +108,6 @@ class PlayerViewModel(EventDispatcher):
         if index is None:
             return
         self._index = index
-        self._update_can_next()
         self._load_current()
 
     def toggle_play_pause(self):
@@ -137,7 +139,6 @@ class PlayerViewModel(EventDispatcher):
             return
         if self._index + 1 < len(tracks):
             self._index += 1
-            self._update_can_next()
             return self._load_current()
         return False # did'nt advance
         # else: end of list; loop-one repeats the player's track itself.
@@ -152,7 +153,6 @@ class PlayerViewModel(EventDispatcher):
             return
         if self._index > 0:
             self._index -= 1
-            self._update_can_next()
             self._load_current()
 
     def toggle_loop(self):
@@ -212,6 +212,7 @@ class PlayerViewModel(EventDispatcher):
         self.start_ticking()
         self._playback_repository.play()
         self._refresh_for_current()
+        self._update_transport_callbacks() # for _publish_now_playing notification update
         self._publish_now_playing()
         return True
 
@@ -246,11 +247,12 @@ class PlayerViewModel(EventDispatcher):
         self.title = track.display_title
         self.artist = track.display_artist
         self.art = self._art_for(track.path)
+        self._update_transport_callbacks()
 
     def _on_tracks_changed(self, _instance, _tracks):
         """A new scan replaced the library: the playlist starts over."""
         self._index = -1
-        self._update_can_next()
+        self._update_transport_callbacks()
 
     def _art_for(self, path):
         """The cover of ``path`` when it is cached, else it is loaded async."""
@@ -337,17 +339,27 @@ class PlayerViewModel(EventDispatcher):
         self.stop_ticking()
         self._playback_repository.release()
 
-    def _update_can_next(self):
+    def _update_transport_callbacks(self):
         tracks = self._player_repo.current_playlist
-        can_go_to_a_next_track = self._index < len(tracks) - 1
-        next_track_function = self.next_track if can_go_to_a_next_track else None
 
-        self._playback_repository.set_transport_callbacks(on_next=next_track_function, on_previous=self.previous_track)
-        self._set_can_next_ui_value(can_go_to_a_next_track)
+        can_next = self._index < len(tracks) - 1
+        can_prev = self._index > -1 if self._index is not None else False
+        # don't use self.current_track it depends on mainthread and notification doesn't need main UI thread
+
+        self._playback_repository.set_transport_callbacks(
+            on_next=self.next_track if can_next else None,
+            on_previous=self.previous_track if can_prev else None
+        )
+        self._set_can_next_ui_value(can_next)
+        self._set_can_prev_ui_value(can_prev)
 
     @mainthread
     def _set_can_next_ui_value(self, value):
         self.can_next = value
+
+    @mainthread
+    def _set_can_prev_ui_value(self, value):
+        self.can_prev = value
 
 def _should_prev_button_only_restart_playing_song(_playback_repository):
     """Helper to check if when previous btn is clicked, should player go to previous song or restart current song"""
