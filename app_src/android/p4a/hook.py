@@ -2,6 +2,12 @@
 # hook.py for FileProvider and security config
 
 from pathlib import Path
+import sys
+
+# p4a loads hook.py with importlib.util.spec_from_file_location(), which does not
+# put this directory on sys.path. Add it so the sibling module is importable.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import presplash_patch  # noqa: E402
 
 
 package = "io.github.fector101.melo"
@@ -47,6 +53,11 @@ def _inject_network_xml_for_tests(manifest_path):
     manifest_path.write_text(content, encoding="utf-8")
 
 
+def before_apk_build(toolchain):
+    """Patch the dist Java sources immediately before Gradle compiles them."""
+    presplash_patch.patch_presplash(toolchain)
+
+
 def after_apk_build(toolchain):
     """p4a calls this in the dist directory, before Gradle assembles the APK."""
     print("\n\n------------------")
@@ -57,7 +68,6 @@ def after_apk_build(toolchain):
     print(f"content: {manifest_path.read_text(encoding='utf-8')}")
     
     print("-----------------\n")
-
 
 
 
