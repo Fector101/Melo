@@ -6,7 +6,7 @@
 [![Downloads](https://img.shields.io/github/downloads/Fector101/Melo/total?style=flat)](https://github.com/Fector101/Melo/releases)
 [![GitHub release](https://img.shields.io/github/v/release/Fector101/Melo?style=flat)](https://github.com/Fector101/Melo/releases/latest)
 
-**[Download APK](https://github.com/Fector101/Melo/releases/latest/download/melo-v0.0.1-universal.apk)**
+**[Download APK](https://github.com/Fector101/Melo/releases/latest/download/melo-v0.0.2-universal.apk)**
 
 ---
 
