@@ -1,0 +1,9 @@
+Melo v0.0.2
+
+A faster Melo with search, performance and behavoiur patches
+
+- Find any song with the new search screen and play your search results as a queue.
+- A search banner that takes you back to your search queue.
+- A Faster startup, so the music screen shows up sooner.
+- More accurate playback state in App playerbar and notification.
+- An animated splash on warm launches.

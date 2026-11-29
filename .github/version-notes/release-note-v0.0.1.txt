@@ -7,6 +7,4 @@ The first release of Melo.
 - Media notifications with the controls you need while the phone is locked.
 - An update screen that picks the build for your phone and shows what changed.
 
-Thanks to everyone who tried Melo and reported what felt wrong.
-
-~ The party never ends.
+~ The party never ends - juice wrld.

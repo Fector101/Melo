@@ -254,6 +254,9 @@ def patch_presplash(toolchain):
         Path(toolchain._dist.dist_dir)
         / "src" / "main" / "java" / "org" / "kivy" / "android" / "PythonActivity.java"
     )
+    # .buildozer/android/platform/build-arm64-v8a_armeabi-v7a/dists/melo/src/main/java/org/kivy/android/PythonActivity.java
+    # i'm watching this file with "Feeder App"
+    # repo -> pythonforandroid/bootstraps/sdl3/build/src/main/java/org/kivy/android/PythonActivity.java
     source = java_file.read_text(encoding="utf-8")
 
     if PRESPLASH_MARKER in source:
