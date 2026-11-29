@@ -113,7 +113,7 @@ class PlayerHost(FloatLayout):
 
     # SearchQueueBanner
     def _update_status_bar_y(self,i,v):
-        self.search_query_banner.y=PLAYER_HEIGHT+self.search_query_banner.height + dp(10)
+        self.search_query_banner.y = self.player.top
         
     def _show_search_query_banner(self,_,search_query):
         self.search_query = search_query
