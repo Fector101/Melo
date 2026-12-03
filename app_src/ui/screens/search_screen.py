@@ -54,6 +54,7 @@ class SearchScreen(Screen):
 
     def _entrance_work(self, dt):
         if self.__done_entrance_work:
+            self.search_view_model.get_cached_tracks(do_refresh=True)
             return
 
         self.__done_entrance_work = True

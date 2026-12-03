@@ -32,13 +32,13 @@ class SearchViewModel(EventDispatcher):
         self.get_cached_tracks()
         self.bind(user_input=self.run_search_buffer)
 
-    def get_cached_tracks(self,dt=None):
+    def get_cached_tracks(self,dt=None,do_refresh=False):
         # libray screen does the scan to populate LibraryRepository.cached_tracks value,
         # instead of cancelling and doing more scan work here i'll just wait for it
         if self.polling_clock_for_scan_tracks:
             self.polling_clock_for_scan_tracks.cancel()
         if not self._library_repository.scan_in_progress:
-            self._init_tracks_after_initialization(self._library_repository.cached_tracks)
+            self._init_tracks_after_initialization(tracks=self._library_repository.cached_tracks,do_refresh=do_refresh)
         else:
             self.polling_clock_for_scan_tracks = Clock.schedule_interval(self.get_cached_tracks,1)
 
@@ -50,9 +50,12 @@ class SearchViewModel(EventDispatcher):
             lambda _: self.filter_tracks(value), self.delay_before_search)
 
     @mainthread
-    def _init_tracks_after_initialization(self, tracks):
+    def _init_tracks_after_initialization(self, tracks, do_refresh=False):
         self.tracks = tracks
-        self.filtered_tracks_value = tracks
+        if do_refresh:
+            self.filter_tracks(self.user_input)
+        else:
+            self.filtered_tracks_value = tracks
         self.__set_search_status_text_state()
 
     def filter_tracks(self, user_input):
