@@ -15,7 +15,7 @@ from kivy.metrics import dp
 from kivy.properties import (AliasProperty, ListProperty, NumericProperty,
                              StringProperty)
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.label import Label
+from kivy.uix.label import Label, get_hex_from_color
 from kivy.uix.screenmanager import Screen
 from kivy.utils import platform
 
@@ -129,21 +129,13 @@ class UpdateContent(BoxLayout):
         box = self.ids.get("highlights")
         if box is None:
             return
-        box.clear_widgets()
+        box.ids.content.padding = 0
+        combined_bullets = ""
         for text in self.highlights:
-            label = Label(
-                text="\u2022   " + text,
-                font_size="14sp",
-                color=THEME.UPDATE_HIGHLIGHT,
-                halign="left",
-                valign="top",
-                size_hint_y=None,
-            )
-            label.bind(width=lambda lbl, width: setattr(
-                lbl, "text_size", (width, None)))
-            label.bind(texture_size=lambda lbl, texture: setattr(
-                lbl, "height", texture[1]))
-            box.add_widget(label)
+            combined_bullets += "\u2022   " + text
+            if text != self.highlights[-1]:
+                combined_bullets += "\n"
+        box.text = combined_bullets.strip()
 
     def _fill_avatars(self, *_):
         box = self.ids.get("avatars")

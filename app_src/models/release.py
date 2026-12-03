@@ -17,6 +17,9 @@ DEFAULT_HIGHLIGHTS = (
     "Bug fixes.",
     "UI refinements.",
 )
+# "The old lighthouse at the edge of the bay was built more than two hundred years ago, and it still guides fishing boats safely back to harbor each evening.",
+# "Every spring, the village hosts a market where local farmers sell fresh bread, honey, and vegetables, drawing visitors from towns all along the coast.",
+# "A narrow trail winds through the pine forest behind the school, offering quiet views of the valley and plenty of spots to stop for a picnic.",
 
 _BULLET = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+(.+)$")
 _LINK = re.compile(r"\[([^\]]+)\]\([^)]+\)")

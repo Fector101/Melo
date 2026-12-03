@@ -1,5 +1,6 @@
 #:import dp kivy.metrics.dp
 #:import THEME ui.theme
+#:import get_hex_from_color kivy.utils.get_hex_from_color
 
 #:set BG THEME.UPDATE_BG
 #:set ACCENT THEME.UPDATE_ACCENT
@@ -202,15 +203,10 @@
         text: 'Highlights on What\u2019s New'
         bold: True
         font_size: '16sp'
-    ScrollView:
-        do_scroll_x: False
-        bar_width: 0
-        BoxLayout:
-            id: highlights
-            orientation: 'vertical'
-            size_hint_y: None
-            height: self.minimum_height
-            spacing: dp(6)
+
+    RstDocument:
+        id: highlights
+        colors: {'background': "f87171ff", 'paragraph': 'ffffffff',}
 
     # ---- Divider ----
     Widget:
