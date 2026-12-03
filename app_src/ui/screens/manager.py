@@ -80,7 +80,7 @@ class MeloScreenManager(ScreenManager):
         from viewmodels.update_view_model import UpdateViewModel
 
         update_view_model = UpdateViewModel(UpdateRepository())
-        if not update_view_model.has_new_version:
+        if not update_view_model.has_new_version: # comment out to always show update screen for testing
             update_view_model.shutdown()
             return False
         self.update_view_model = update_view_model
