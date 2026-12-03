@@ -15,7 +15,6 @@ from kivy.metrics import dp
 from kivy.properties import (AliasProperty, ListProperty, NumericProperty,
                              StringProperty)
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.label import Label, get_hex_from_color
 from kivy.uix.screenmanager import Screen
 from kivy.utils import platform
 
