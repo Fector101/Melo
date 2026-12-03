@@ -811,7 +811,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--apk", default=None,
                         help="APK to serve as the new release (default: newest "
                              "bin/melo-*-debug.apk)")
-    parser.add_argument("--version", default="0.0.2",
+    parser.add_argument("--version", default="0.0.3",
                         help="version to advertise; must be newer than the app")
     parser.add_argument("--serial", default=None, help="adb serial")
     parser.add_argument("--adb", default=None, help="path to adb")
