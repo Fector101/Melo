@@ -92,7 +92,7 @@ jobs:
           python3 -m venv venv
           source venv/bin/activate
           pip install --upgrade pip
-          pip install buildozer==1.6.0 \
+          pip install "git+https://github.com/AccelQuasarDragon/buildozer.git@bed510d3d0c728dee2fc0282d7e4e236883afa5d" \
             Cython==0.29.34 legacy-cgi setuptools
 
       # Only the SDK/NDK are cached. The p4a dist is deliberately *not*: the
