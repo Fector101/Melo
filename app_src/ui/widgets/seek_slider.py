@@ -29,16 +29,18 @@ class FillSlider(Slider):
             self._track = RoundedRectangle(radius=[dp(1.7)])
         with self.canvas.after:
             Color(*ACCENT)
-            self._thumb = Ellipse(size=(dp(18), dp(18)))
+            self._thumb = Ellipse(size=(dp(14), dp(14)))
         self.bind(pos=self._upd, size=self._upd,
                   value_pos=self._upd, padding=self._upd)
         self._upd()
 
     def _upd(self, *_):
         pad = self.padding
+        thumb_height = self._thumb.size[1]
         self._track.pos = (self.x + pad, self.center_y - dp(1.7))
         self._track.size = (self.width - 2 * pad, dp(3.5))
-        self._thumb.pos = (self.value_pos[0] - dp(9), self.center_y - dp(9))
+        self._thumb.pos = (self.value_pos[0] - dp(9), self.center_y - thumb_height / 2)
+
 
     def on_touch_down(self, touch):
         if self.collide_point(*touch.pos):
