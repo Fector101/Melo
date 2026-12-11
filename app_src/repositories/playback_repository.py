@@ -218,10 +218,13 @@ class KivySoundController:
         if self._sound is None:
             return
         self._user_stopped = False
-        self._sound.play()
+        
         if self._paused:
             # Kivy's Sound cannot resume in place, so seek back after starting.
-            self._sound.seek(self._pos)
+            self._sound.resume()
+        else: 
+          self._sound.play()
+          
         self._paused = False
         self._playing = True
         self._send_playing_state_to_viewmodel(True)
@@ -231,7 +234,7 @@ class KivySoundController:
             return
         self._user_stopped = True
         self._pos = self.get_pos()
-        self._sound.stop()  # Kivy Sound has no pause(); stop and remember.
+        self._sound.pause()  # Kivy Sound has no pause(); stop and remember.
         self._paused = True
         self._playing = False
         self._send_playing_state_to_viewmodel(False)
