@@ -1,0 +1,4 @@
+- support for .opus formats
+- syncs search screen with refresh button
+- long texts wrapping under bullet points in update screen
+- On android 12 and below fixed notification action buttons functionality and look
