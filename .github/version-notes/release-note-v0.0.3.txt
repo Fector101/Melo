@@ -1,6 +1,6 @@
 Melo v0.0.3
 
-A faster Melo with more support and behaviour patches
+A better Melo with more support and behaviour patches
 
 - support for .opus formats
 - syncs search screen with refresh button
