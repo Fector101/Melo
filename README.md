@@ -19,8 +19,6 @@
 
 ## Screenshots:
 
-### Main Screens
-
 <table width="100%">
   <tr>
     <th width="50%">Library Screen</th>
