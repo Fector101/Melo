@@ -17,22 +17,38 @@
 - Provides a simple yet **beautiful UI** to play music.
 - **In-App updates** to easily keep the app up to date.
 
-## Permissions
-Requires only Audio and Notification to scan for music and display notification.
-- `READ_MEDIA_AUDIO` or `READ_EXTERNAL_STORAGE` on Android 12 and below
-- `POST_NOTIFICATIONS`
-
-
-## Community
-> [!NOTE]
-> Melo is still in it's early stages and may have bugs.  
-> If you find any, please report them in the [issues](https://github.com/Fector101/Melo/issues) section or create a [pull request](https://github.com/Fector101/Melo/pulls), to help improve the app.
-### Package used for Music Notification
-
-[Android Notify](https://github.com/fector101/android_notify) simplified creating and controlling the notification **without** writing JAVA
-
 ## Screenshots:
 ### Media Notification Image
 ![UI Sample](https://raw.githubusercontent.com/Fector101/Melo/main/.github/media-notification.jpg)
 ### Library Screen
 ![UI Sample](https://raw.githubusercontent.com/Fector101/Melo/main/.github/library-ui.jpg)
+
+
+## Permissions
+
+Melo only requests the permissions necessary to access music files and display playback notifications.
+
+| Permission | Purpose |
+|---|---|
+| `READ_MEDIA_AUDIO` | Access music files on on Android 13+. |
+| `READ_EXTERNAL_STORAGE` | Access music files on Android 12 and below. |
+| `POST_NOTIFICATIONS` | Display playback notifications. |
+
+## Built With
+
+- **Python**: The primary language for Melo's application logic and data models.
+- [**Kivy**](https://github.com/kivy/kivy): Provides the user interface, including interactive screens, reusable widgets, responsive layouts and **Android** platform integration.
+- [**Android Notify**](https://github.com/Fector101/android_notify): Simplifies creating and controlling media notifications **without** writing any **Java**.
+
+
+## Community
+
+> [!NOTE]
+> Melo is still in its early stages and may contain bugs.
+
+Found a bug or have an idea for improvement?
+
+- [Report an issue](https://github.com/Fector101/Melo/issues)
+- [Submit a pull request](https://github.com/Fector101/Melo/pulls)
+
+Contributions and feedback are welcome!
