@@ -306,7 +306,7 @@ class PlayerViewModel(EventDispatcher):
 
     def _on_track_end(self, *args):
         """The engine stopped on its own: the track is over."""
-        logger.info("track end callback from native stop")
+        logger.info("track end callback from native eos")
         self.start_ticking()
         
         if self.loop_enabled:

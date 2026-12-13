@@ -9,9 +9,9 @@ Why Kivy's own ``SoundLoader``:
 - It plays *file paths* only, so tracks are resolved from MediaStore
   ``_data`` instead of ``content://`` URIs. ``_data`` is filtered on Android
   10+ unless the app holds All Files Access, The scan is tested on Android 15 so it's also safe for newer versions.
-- There is no ``on_complete`` event, so auto-advance is guessed from the
-  position in the app-side ticker (``get_pos()`` at the track length, or a
-  rewind while playing).
+- Kivy 3 dispatches ``on_eos`` when playback reaches the end and ``on_stop``
+  for every stop *or restart*, so auto-advance listens to ``on_eos`` only
+  (see ``KivySoundController``).
 """
 
 import logging
@@ -117,7 +117,6 @@ class KivySoundController:
         self._playing = False
         self._paused = False
         self._loop = False
-        self._user_stopped = False
         self._on_track_end = None
         self._on_playing_state_changed = None
 
@@ -135,39 +134,34 @@ class KivySoundController:
         self._pos = 0.0
         if self._sound is not None:
             try:
-                self._sound.bind(on_stop=self._on_sound_stopped)
-            except Exception:
-                pass
+                self._sound.bind(on_eos=self._on_sound_ended)
+            except Exception as error:
+                # Kivy < 3 has no on_eos; only auto-advance is lost.
+                logger.debug("sound has no on_eos: %s", error)
+                self._sound.bind(on_stop=self._on_sound_ended) # for Kivy < 3
+                logger.debug("using on_stop.")
             self._sound.loop = self._loop
             _keep_cpu_awake(self._sound)
-        self._user_stopped = False
         return self._sound is not None
     
-    def _on_sound_stopped(self, *args):
-        # i'm using on_stop as completion because kivy fires .stop when sound finsihes playing
-        logger.debug("sound stopped: user_stopped=%s, has_cb=%s", self._user_stopped, self._on_track_end is not None)
-        if self._user_stopped:
+    def _on_sound_ended(self, *args):
+        # on_eos, unlike on_stop, means playback reached the end. on_stop also
+        # fires when the sound is stopped or restarted (Sound.play() on a
+        # sound that is already playing), which is not the end of the track.
+        logger.debug("sound reached the end: has_cb=%s", self._on_track_end is not None)
+        self._playing = False
+        if self._on_track_end is None:
             return
-        
         try:
-            length = self.get_length()
-            pos = self.get_pos()
-            logger.debug("end check: length=%.2f pos=%.2f diff=%.3f", length, pos, (length - pos) if length > 0 else -1)
-            if length > 1.0 and pos >= length - 0.25:
-                logger.info("native completion detected -> advancing")
-                try:
-                    self._on_track_end()
-                except Exception as error:
-                    logger.debug("end cb failed: %s", error)
+            self._on_track_end()
         except Exception as error:
-            logger.debug("sound stopped end check failed: %s", error)
+            logger.debug("end cb failed: %s", error)
         
     def stop_playback(self):
-        self._user_stopped = True
         if self._sound is not None:
             try:
                 try:
-                    self._sound.unbind(on_stop=self._on_sound_stopped)
+                    self._sound.unbind(on_eos=self._on_sound_ended)
                 except Exception:
                     pass
                 self._sound.stop()
@@ -188,7 +182,8 @@ class KivySoundController:
         except Exception as error:
             logger.debug("playing state callback failed: %s", error)
             
-    # I'm using on_stop to seek back to 0 because when using kivy loop,there's no where to know when the track finished playing.
+    # Loop is app-managed (Kivy's own loop would never report the end of a
+    # pass), so the sound must be told not to loop and on_eos drives repeats.
     @property
     def loop(self):
         return self._loop
@@ -217,11 +212,17 @@ class KivySoundController:
     def play(self):
         if self._sound is None:
             return
-        self._user_stopped = False
-        self._sound.play()
-        if self._paused:
-            # Kivy's Sound cannot resume in place, so seek back after starting.
-            self._sound.seek(self._pos)
+
+        state = self._sound.state
+        if state == "pause":
+            self._sound.resume()
+        elif state == "stop":
+            self._sound.play()
+        # Already 'play' do do nothing.
+        # Kivy's Sound.play() on a playing sound stops it first and restarts,
+        # which dispatches on_stop;
+        # a duplicate play command (notification, double tap) would otherwise look like a track end.
+          
         self._paused = False
         self._playing = True
         self._send_playing_state_to_viewmodel(True)
@@ -229,9 +230,9 @@ class KivySoundController:
     def pause(self):
         if self._sound is None:
             return
-        self._user_stopped = True
-        self._pos = self.get_pos()
-        self._sound.stop()  # Kivy Sound has no pause(); stop and remember.
+        if self._sound.state == "play":
+            self._pos = self.get_pos()
+            self._sound.pause()
         self._paused = True
         self._playing = False
         self._send_playing_state_to_viewmodel(False)
