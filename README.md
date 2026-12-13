@@ -21,9 +21,16 @@
 
 ### Main Screens
 
-| Library Screen                                                      | Media Notification                                       |
-| ---------------------------------------------------------------- | -------------------------------------------------------- |
-| ![library-ui](/.github/library-ui1.jpg) | ![media-notification](.github/media-notification1.jpg) |
+<table width="100%">
+  <tr>
+    <th width="50%">Library Screen</th>
+    <th width="50%">Media Notification</th>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/library-ui1.jpg" alt="Library screen" width="100%"></td>
+    <td width="50%"><img src=".github/media-notification1.jpg" alt="Media notification" width="100%"></td>
+  </tr>
+</table>
 
 ---
 
