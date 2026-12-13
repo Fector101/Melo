@@ -20,14 +20,14 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def make_release():
     return Release(
-        version="0.0.2",
-        tag="v0.0.2",
+        version="0.0.3",
+        tag="v0.0.3",
         notes="- Faster scans\n- Gapless playback\n- New update screen",
         body="",
-        html_url="https://github.com/Fector101/Melo/releases/tag/v0.0.2",
+        html_url="https://github.com/Fector101/Melo/releases/tag/v0.0.3",
         published_at="2026-11-01T12:00:00Z",
         asset=ReleaseAsset(
-            name="melo-v0.0.2-arm64-v8a.apk",
+            name="melo-v0.0.3-arm64-v8a.apk",
             size=48000000,
             download_url="https://example.test/x.apk",
             abi="arm64-v8a",
@@ -122,7 +122,7 @@ def test_the_screen_renders_the_release():
               if getattr(widget, "text", "")]
     joined = " ".join(labels)
 
-    assert "v0.0.2" in labels
+    assert "v0.0.3" in labels
     assert "v0.0.1" in joined
     assert "1 Nov 2026" in joined
     assert "Securely sourced from GitHub." in labels
@@ -171,7 +171,7 @@ def test_the_primary_button_starts_a_download():
     content.primary_pressed()
 
     assert wait_for_clock(lambda: repository.requested)
-    assert repository.requested[0][1] == "melo-v0.0.2-arm64-v8a.apk"
+    assert repository.requested[0][1] == "melo-v0.0.3-arm64-v8a.apk"
     assert wait_for_clock(lambda: view_model.state == READY)
 
 
@@ -259,7 +259,7 @@ def test_escape_is_handled_while_the_screen_is_shown():
 def test_the_chip_is_built_and_tappable():
     screen, view_model, _ = make_screen()
     tapped = []
-    chip = UpdateChip(text="Update available  \u00b7  v0.0.2")
+    chip = UpdateChip(text="Update available  \u00b7  v0.0.3")
     chip.bind(on_release=lambda *_: tapped.append(True))
     Clock.tick()
 

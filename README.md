@@ -21,7 +21,7 @@
 ### Media Notification Image
 ![UI Sample](https://raw.githubusercontent.com/Fector101/Melo/main/.github/media-notification.jpg)
 ### Library Screen
-![UI Sample](https://raw.githubusercontent.com/Fector101/Melo/main/.github/library-ui.jpg)
+![UI Sample](https://raw.githubusercontent.com/Fector101/Melo/release-prep/.github/library-ui.jpg)
 
 
 ## Permissions

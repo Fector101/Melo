@@ -4,7 +4,7 @@ title = Melo
 package.name = melo
 package.domain = io.github.fector101
 author = Fabian © Copyright Info
-version = 0.0.2
+version = 0.0.3
 
 
 source.dir = app_src

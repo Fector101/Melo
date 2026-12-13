@@ -59,6 +59,7 @@ class LibraryRepository:
                     ))
                 cursor.close()
 
+            # tracks = sort_tracks(tracks) demo stuff
             tracks.sort(key=lambda track: track.display_title.lower())
             logger.info("scan complete: %d track(s)", len(tracks))
             self.cached_tracks = tracks
@@ -91,3 +92,45 @@ class LibraryRepository:
     #     logger.info("desktop_scan complete: %d track(s)", len(tracks))
     #     self.cached_tracks = tracks
     #     return tracks
+
+
+
+# Demo stuff
+
+# #: Titles the library lists first, in this order. It is a hardcoded list for
+# #: the demo screenshot; drop it to get the plain alphabetical scan back.
+# PINNED_TRACK_TITLES = (
+#     "4 Your Eyez Only",
+#     "l e t . g o . m y . h a n d",
+#     "Leaving The Past",
+#     "Never Eat, Never Sleep",
+#     "Open Letter",
+#     "Pretender",
+# )
+
+
+# def _title_key(title):
+#     """Letters and digits only, so titles match across spacing/punctuation.
+
+#     MediaStore stores one song as ``l e t . g o . m y . h a n d`` while it is
+#     written ``let.go.my.hand`` elsewhere, so exact text is not reliable.
+#     """
+#     return "".join(char for char in str(title or "").casefold()
+#                    if char.isalnum())
+
+
+# _PINNED_ORDER = {_title_key(title): index
+#                  for index, title in enumerate(PINNED_TRACK_TITLES)}
+
+
+# def sort_tracks(tracks):
+#     """The scan result with the pinned titles first, then the title sort."""
+#     ordered = sorted(tracks, key=lambda track: track.display_title.lower())
+#     pinned = [track for track in ordered
+#               if _title_key(track.display_title) in _PINNED_ORDER]
+#     # ``sorted`` is stable, so copies of one pinned title stay together.
+#     pinned.sort(key=lambda track: _PINNED_ORDER[
+#         _title_key(track.display_title)])
+#     rest = [track for track in ordered
+#             if _title_key(track.display_title) not in _PINNED_ORDER]
+#     return pinned + rest
