@@ -18,11 +18,12 @@
 - **In-App updates** to easily keep the app up to date.
 
 ## Screenshots:
-### Media Notification Image
-![UI Sample](https://raw.githubusercontent.com/Fector101/Melo/main/.github/media-notification.jpg)
-### Library Screen
-![UI Sample](https://raw.githubusercontent.com/Fector101/Melo/release-prep/.github/library-ui.jpg)
 
+| Library Screen                                                      | Media Notification                                       |
+| ---------------------------------------------------------------- | -------------------------------------------------------- |
+| ![library-ui](/.github/library-ui.jpg) | ![media-notification](.github/media-notification.jpg) |
+
+---
 
 ## Permissions
 
