@@ -36,17 +36,17 @@ class FakeIntent:
 
 def test_reads_the_update_action_and_version(monkeypatch):
     monkeypatch.setattr(intents, "on_android_platform", lambda: True)
-    intent = FakeIntent({"action": "open_update", "version": "0.0.2"})
+    intent = FakeIntent({"action": "open_update", "version": "0.0.3"})
 
     payload = intents.IntentRepository.read_update_intent(intent)
 
-    assert payload == {"action": "open_update", "version": "0.0.2"}
+    assert payload == {"action": "open_update", "version": "0.0.3"}
     assert intent.cleared is True
 
 
 def test_ignores_other_intents_and_keeps_their_extras(monkeypatch):
     monkeypatch.setattr(intents, "on_android_platform", lambda: True)
-    intent = FakeIntent({"action": "something_else", "version": "0.0.2"})
+    intent = FakeIntent({"action": "something_else", "version": "0.0.3"})
 
     assert intents.IntentRepository.read_update_intent(intent) == {}
     assert intent.cleared is False
@@ -71,7 +71,7 @@ def test_a_version_is_optional(monkeypatch):
 def test_the_java_hooks_are_no_ops_off_android(monkeypatch):
     monkeypatch.setattr(intents, "on_android_platform", lambda: False)
     monkeypatch.setattr(notifications, "on_android_platform", lambda: False)
-    intent = FakeIntent({"action": "open_update", "version": "0.0.2"})
+    intent = FakeIntent({"action": "open_update", "version": "0.0.3"})
 
     assert intents.IntentRepository.read_update_intent(intent) == {}
     assert intent.cleared is False

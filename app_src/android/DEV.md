@@ -64,7 +64,7 @@ Drive the tap path without waiting for a notification:
 
 ```shell
 adb shell am start -n $PKG/org.kivy.android.PythonActivity \
-  --es action open_update --es version 0.0.2
+  --es action open_update --es version 0.0.3
 ```
 
 ## Device test: background update notification
@@ -110,7 +110,7 @@ row: read `interval_duration` from `no_backup/androidx.work.workdb`.
 MIUI/Doze can defer the 5 s override check, so the waits are 60 s; if a run
 stalls, retry with `--timeout-scale 3` rather than assuming a code bug.
 
-`--version` (default `0.0.2`) is the release the fake server serves; it must be
+`--version` (default `0.0.3`) is the release the fake server serves; it must be
 newer than the installed `versionName` for the notification scenarios.
 
 ## Important for track trace
@@ -124,3 +124,11 @@ git tag v0.0.1
 git push origin v0.0.1
 ```
 then workflow script handled the rest using `.github/version-notes/release-note-v0.0.1.txt` as the release body.
+
+## How to simulate 100%
+
+adb shell dumpsys battery unplug            # detach the simulated charger
+adb shell dumpsys battery set level 100
+
+### To get everything back to real values:
+adb shell dumpsys battery reset

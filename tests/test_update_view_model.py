@@ -12,16 +12,16 @@ from viewmodels.update_view_model import (AVAILABLE, DOWNLOADING, FAILED,
 
 def make_release():
     return Release(
-        version="0.0.2",
-        tag="v0.0.2",
+        version="0.0.3",
+        tag="v0.0.3",
         notes="- Faster scans\n- Gapless playback",
         body="",
-        html_url="https://github.com/Fector101/Melo/releases/tag/v0.0.2",
+        html_url="https://github.com/Fector101/Melo/releases/tag/v0.0.3",
         published_at="2026-11-01T12:00:00Z",
         asset=ReleaseAsset(
-            name="melo-v0.0.2-arm64-v8a.apk",
+            name="melo-v0.0.3-arm64-v8a.apk",
             size=48000000,
-            download_url="https://example.test/melo-v0.0.2-arm64-v8a.apk",
+            download_url="https://example.test/melo-v0.0.3-arm64-v8a.apk",
             abi="arm64-v8a",
             downloads=12480,
             updated_at="2026-10-01T12:00:00Z",
@@ -36,7 +36,7 @@ class FakeRepository:
         self.started = threading.Event()
         self.cancelled = False
         self.existing = None
-        self.result = "/tmp/melo-v0.0.2-arm64-v8a.apk"
+        self.result = "/tmp/melo-v0.0.3-arm64-v8a.apk"
         self.error = None
         self.install_result = True
         self.contributors = [OWNER, "bob"]
@@ -93,8 +93,8 @@ def wait_for(condition, timeout=3.0):
 # Derived text                                                                #
 # --------------------------------------------------------------------------- #
 def test_the_version_text_is_prefixed_once():
-    assert _with_v("0.0.2") == "v0.0.2"
-    assert _with_v("v0.0.2") == "v0.0.2"
+    assert _with_v("0.0.3") == "v0.0.3"
+    assert _with_v("v0.0.3") == "v0.0.3"
     assert _with_v("") == "v0.0.0"
 
 
@@ -109,7 +109,7 @@ def test_dates_and_sizes_are_formatted_for_the_screen():
 def test_the_view_model_describes_the_release():
     vm = UpdateViewModel(FakeRepository())
 
-    assert vm.version == "v0.0.2"
+    assert vm.version == "v0.0.3"
     assert vm.installed == "v0.0.1"
     assert vm.released == "1 Nov 2026"
     assert vm.size_text == "45.78 MB"
@@ -117,7 +117,7 @@ def test_the_view_model_describes_the_release():
     assert vm.last_updated == "1 Oct 2026"
     assert vm.repo == "Fector101/Melo"
     assert vm.apk_type == "arm64-v8a"
-    assert vm.release_url.endswith("/v0.0.2")
+    assert vm.release_url.endswith("/v0.0.3")
     assert vm.highlights == ["Faster scans", "Gapless playback"]
     assert vm.contributors == [OWNER]
 
@@ -136,8 +136,8 @@ def test_downloading_ends_ready_and_keeps_the_path(immediate_clock):
     assert vm.state == READY
     assert vm.failure_text == ""
     assert repo.requested == [(
-        "https://example.test/melo-v0.0.2-arm64-v8a.apk",
-        "melo-v0.0.2-arm64-v8a.apk")]
+        "https://example.test/melo-v0.0.3-arm64-v8a.apk",
+        "melo-v0.0.3-arm64-v8a.apk")]
 
 
 def test_a_valid_partial_download_skips_the_network(immediate_clock):
@@ -204,7 +204,7 @@ def test_install_opens_the_installer_and_returns_to_ready(immediate_clock):
 
     vm.install()
 
-    assert repo.install_calls == ["/tmp/melo-v0.0.2-arm64-v8a.apk"]
+    assert repo.install_calls == ["/tmp/melo-v0.0.3-arm64-v8a.apk"]
     assert vm.state == READY
     assert vm.failure_text == ""
 

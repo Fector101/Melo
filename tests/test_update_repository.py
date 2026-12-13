@@ -51,7 +51,7 @@ class FakeResponse:
         return self._json
 
 
-def release_payload(version="0.0.2", assets=None, body="", published="2026-11-01T12:00:00Z"):
+def release_payload(version="0.0.3", assets=None, body="", published="2026-11-01T12:00:00Z"):
     return {
         "tag_name": f"v{version}",
         "body": body,
@@ -89,8 +89,8 @@ def fake_network(monkeypatch, payload, raw_note="- Faster scans\n- Gapless playb
 # Versions and ABIs                                                           #
 # --------------------------------------------------------------------------- #
 def test_is_newer_compares_versions_numerically():
-    assert is_newer("0.0.2", "0.0.1") is True
-    assert is_newer("v0.0.2", "0.0.1") is True
+    assert is_newer("0.0.3", "0.0.1") is True
+    assert is_newer("v0.0.3", "0.0.1") is True
     assert is_newer("0.0.1", "0.0.1") is False
     assert is_newer("1.0.0", "0.9.9") is True
     assert is_newer("0.0.10", "0.0.9") is True
@@ -102,10 +102,10 @@ def test_is_newer_falls_back_to_inequality_when_it_cannot_parse():
 
 
 def test_asset_abi_reads_the_suffix():
-    assert asset_abi("melo-v0.0.2-arm64-v8a.apk") == "arm64-v8a"
-    assert asset_abi("melo-v0.0.2-armeabi-v7a.apk") == "armeabi-v7a"
-    assert asset_abi("melo-v0.0.2-universal.apk") == "universal"
-    assert asset_abi("melo-v0.0.2.apk") is None
+    assert asset_abi("melo-v0.0.3-arm64-v8a.apk") == "arm64-v8a"
+    assert asset_abi("melo-v0.0.3-armeabi-v7a.apk") == "armeabi-v7a"
+    assert asset_abi("melo-v0.0.3-universal.apk") == "universal"
+    assert asset_abi("melo-v0.0.3.apk") is None
 
 
 def test_select_asset_follows_the_device_abi_order():
@@ -207,14 +207,14 @@ def test_check_for_update_selects_the_asset_for_the_device(monkeypatch):
     release = check_for_update("0.0.1", ("arm64-v8a", "armeabi-v7a"))
 
     assert release is not None
-    assert release.version == "0.0.2"
-    assert release.tag == "v0.0.2"
-    assert release.asset.name == "melo-v0.0.2-arm64-v8a.apk"
+    assert release.version == "0.0.3"
+    assert release.tag == "v0.0.3"
+    assert release.asset.name == "melo-v0.0.3-arm64-v8a.apk"
     assert release.asset.size == 48000000
     assert release.asset.downloads == 12
     assert release.asset.download_url == (
-        "https://example.test/download/v0.0.2/"
-        "melo-v0.0.2-arm64-v8a.apk")
+        "https://example.test/download/v0.0.3/"
+        "melo-v0.0.3-arm64-v8a.apk")
     assert release.notes.startswith("- Faster scans")
 
 
@@ -224,7 +224,7 @@ def test_check_for_update_uses_the_other_supported_abi(monkeypatch):
 
     release = check_for_update("0.0.1", ("armeabi-v7a",))
 
-    assert release.asset.name == "melo-v0.0.2-armeabi-v7a.apk"
+    assert release.asset.name == "melo-v0.0.3-armeabi-v7a.apk"
 
 
 def test_check_for_update_falls_back_to_the_release_body(monkeypatch):
@@ -250,7 +250,7 @@ def test_check_for_update_returns_none_when_already_current(monkeypatch):
 
 def test_check_for_update_returns_none_without_a_matching_asset(monkeypatch):
     payload = release_payload(assets=[
-        {"name": "melo-v0.0.2-x86_64.apk", "size": 1},
+        {"name": "melo-v0.0.3-x86_64.apk", "size": 1},
     ])
     fake_network(monkeypatch, payload)
 
@@ -269,13 +269,13 @@ def test_check_for_update_survives_a_network_error(monkeypatch):
 def test_asset_urls_are_built_from_the_download_base(monkeypatch):
     monkeypatch.setenv("MELO_UPDATE_BASE_URL", "https://example.test/download/")
     assets = _parse_assets({
-        "tag_name": "v0.0.2",
-        "assets": [{"name": "melo-v0.0.2-arm64-v8a.apk", "size": "7",
+        "tag_name": "v0.0.3",
+        "assets": [{"name": "melo-v0.0.3-arm64-v8a.apk", "size": "7",
                     "browser_download_url": "ignored"}],
     })
 
     assert assets[0].download_url == (
-        "https://example.test/download/v0.0.2/melo-v0.0.2-arm64-v8a.apk")
+        "https://example.test/download/v0.0.3/melo-v0.0.3-arm64-v8a.apk")
     assert assets[0].size == 7
 
 
@@ -411,7 +411,7 @@ def test_unused_apks_are_deleted_and_other_files_are_kept(tmp_path):
     (tmp_path / "two.apk").write_bytes(b"2")
     (tmp_path / "notes.txt").write_text("keep")
 
-    find_and_delete_unused_apks("0.0.2", directory=str(tmp_path))
+    find_and_delete_unused_apks("0.0.3", directory=str(tmp_path))
 
     assert not (tmp_path / "one.apk").exists()
     assert not (tmp_path / "two.apk").exists()

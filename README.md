@@ -18,11 +18,19 @@
 - **In-App updates** to easily keep the app up to date.
 
 ## Screenshots:
-### Media Notification Image
-![UI Sample](https://raw.githubusercontent.com/Fector101/Melo/main/.github/media-notification.jpg)
-### Library Screen
-![UI Sample](https://raw.githubusercontent.com/Fector101/Melo/main/.github/library-ui.jpg)
 
+<table width="100%">
+  <tr>
+    <th width="50%">Library Screen</th>
+    <th width="50%">Media Notification</th>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/library-ui.jpg" alt="Library screen" width="100%"></td>
+    <td width="50%"><img src=".github/media-notification.jpg" alt="Media notification" width="100%"></td>
+  </tr>
+</table>
+
+---
 
 ## Permissions
 
@@ -30,9 +38,9 @@ Melo only requests the permissions necessary to access music files and display p
 
 | Permission | Purpose |
 |---|---|
-| `READ_MEDIA_AUDIO` | Access music files on on Android 13+. |
-| `READ_EXTERNAL_STORAGE` | Access music files on Android 12 and below. |
-| `POST_NOTIFICATIONS` | Display playback notifications. |
+| `READ_MEDIA_AUDIO` | Access music files on on Android 13+ |
+| `READ_EXTERNAL_STORAGE` | Access music files on Android 12 and below |
+| `POST_NOTIFICATIONS` | Display playback notifications |
 
 ## Built With
 
