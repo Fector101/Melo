@@ -21,7 +21,7 @@
 
 | Library Screen                                                      | Media Notification                                       |
 | ---------------------------------------------------------------- | -------------------------------------------------------- |
-| ![library-ui](/.github/library-ui.jpg) | ![media-notification](.github/media-notification.jpg) |
+| ![library-ui](/.github/library-ui1.jpg) | ![media-notification](.github/media-notification1.jpg) |
 
 ---
 
