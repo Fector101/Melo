@@ -25,8 +25,8 @@
     <th width="50%">Media Notification</th>
   </tr>
   <tr>
-    <td width="50%"><img src=".github/library-ui1.jpg" alt="Library screen" width="100%"></td>
-    <td width="50%"><img src=".github/media-notification1.jpg" alt="Media notification" width="100%"></td>
+    <td width="50%"><img src=".github/library-ui.jpg" alt="Library screen" width="100%"></td>
+    <td width="50%"><img src=".github/media-notification.jpg" alt="Media notification" width="100%"></td>
   </tr>
 </table>
 
