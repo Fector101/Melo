@@ -19,6 +19,8 @@
 
 ## Screenshots:
 
+*All screenshots are low resolution for faster loading*
+
 | Library Screen                                                      | Media Notification                                       |
 | ---------------------------------------------------------------- | -------------------------------------------------------- |
 | ![library-ui](/.github/library-ui.jpg) | ![media-notification](.github/media-notification.jpg) |
