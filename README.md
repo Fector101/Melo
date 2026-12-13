@@ -33,9 +33,9 @@ Melo only requests the permissions necessary to access music files and display p
 
 | Permission | Purpose |
 |---|---|
-| `READ_MEDIA_AUDIO` | Access music files on on Android 13+. |
-| `READ_EXTERNAL_STORAGE` | Access music files on Android 12 and below. |
-| `POST_NOTIFICATIONS` | Display playback notifications. |
+| `READ_MEDIA_AUDIO` | Access music files on on Android 13+ |
+| `READ_EXTERNAL_STORAGE` | Access music files on Android 12 and below |
+| `POST_NOTIFICATIONS` | Display playback notifications |
 
 ## Built With
 
