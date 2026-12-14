@@ -5,9 +5,9 @@
 <Player>:
     orientation: "vertical"
     size_hint_y: None
-    height: THEME.PLAYER_HEIGHT
-    padding: dp(14), dp(10), dp(14), dp(10)
-    spacing: dp(6)
+    height: self.minimum_height#THEME.PLAYER_HEIGHT
+    padding: dp(14), dp(20), dp(14), dp(10)
+    spacing: dp(10)
     canvas.before:
         Color:
             rgba: .09, .09, .1, 1
@@ -16,6 +16,9 @@
             size: self.size
     BoxLayout:
         spacing: dp(14)
+        size_hint_y: None
+        padding:0,0,0,dp(16)
+        height: self.minimum_height
         Art:
             source: root.art
         BoxLayout:
@@ -46,6 +49,8 @@
                 shorten:True
     BoxLayout:
         orientation: "vertical"
+        size_hint_y: None
+        height: self.minimum_height
         FillSlider:
             id: seek
             min: 0
@@ -57,11 +62,20 @@
             cursor_size: 0, 0
             padding: dp(8)
             on_value: root.position = self.value
+            size_hint_y: None
+            height: dp(10)
+            canvas.before:
+                Color:
+                    rgba: 1, .09, .1, 0
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
 
         BoxLayout:
             size_hint_y: None
-            height: dp(18)
-            padding: dp(8), 0
+            height: self.minimum_height
+            padding: dp(8), dp(15),dp(8),0
+             
             Label:
                 text: format_duration(root.position)
                 font_size: "13sp"
@@ -77,7 +91,7 @@
 
     FloatLayout:
         size_hint_y: None
-        height: dp(44)
+        height: dp(64) # dp(44)
         # The row is exactly as tall as the tap targets, so the whole area
         # below the art can be tapped. 44 + 2 spacing keeps the glyph centres
         # 46 dp apart, and glyph_size keeps the icons at their old size.

@@ -9,7 +9,7 @@ from kivy.utils import get_color_from_hex as hex_
 
 #: Height of the shared player bar. One value is used by the bar itself and by
 #: the empty slots that reserve its space in the library / search screens.
-PLAYER_HEIGHT = dp(175)
+PLAYER_HEIGHT = dp(150)
 
 #: The background of the app.
 BG = hex_("#1c1f26")
