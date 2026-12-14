@@ -13,7 +13,7 @@ Off Android every helper is a no-op and the insets stay at 0.
 import logging
 
 from kivy.clock import Clock
-from android_notify.config import get_python_activity_context, on_android_platform
+from android_notify.config import get_python_activity_context, on_android_platform, on_pydroid_app
 
 
 PythonJavaClass = None
@@ -133,7 +133,7 @@ def attach_insets(root):
     """
     global _insets_listener, _insets_register
 
-    if not on_android_platform() or autoclass("android.os.Build$VERSION").SDK_INT < 35:
+    if on_pydroid_app() or not on_android_platform() or autoclass("android.os.Build$VERSION").SDK_INT < 35:
         _apply_insets(root, read_insets(None)) # reseting to (0,0) not needed in android <15 envs
         return
     try:
