@@ -26,7 +26,8 @@ from kivy.utils import platform
 
 # 0.07610249519348145
 from android_notify import logger as android_notify_logger
-
+from android_notify.config import on_pydroid_app
+    
 # 0.006603717803955078
 from utils.permissions import MeloPermissions
 from repositories.intent_repository import IntentRepository
@@ -91,7 +92,7 @@ class MeloApp(App):
         library_view_model = self.screen_manager.library_view_model
 
         def __ask_for_audio_permission_and_scan(*args):
-            if not MeloPermissions.has_audio_access():
+            if not on_pydroid_app() and not MeloPermissions.has_audio_access():
                 library_view_model.set_status("Requesting audio access...")
                 MeloPermissions.request_audio_access(callback=lambda *_: library_view_model.scan())
             else:

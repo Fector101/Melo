@@ -8,7 +8,7 @@ listens to ``on_artwork_ready``.
 import logging
 import threading
 
-from android_notify.config import on_android_platform
+from android_notify.config import on_android_platform, on_pydroid_app
 from kivy.clock import Clock, mainthread
 from kivy.event import EventDispatcher
 from kivy.properties import BooleanProperty, ListProperty, StringProperty
@@ -58,12 +58,12 @@ class LibraryViewModel(EventDispatcher):
         if not on_android_platform():# comment out to scan on desktop
             self.status_text = "Scanning needs Android (device example)"
             return
-        if on_android_platform() and not MeloPermissions.is_declared_in_manifest():
+        if not on_pydroid_app() and (on_android_platform() and  not MeloPermissions.is_declared_in_manifest()):
             self.status_text = ("Audio permission missing from buildozer.spec "
                                 "(android.permissions = READ_MEDIA_AUDIO)")
             return
 
-        if on_android_platform() and MeloPermissions.has_audio_access():
+        if on_android_platform() and (on_pydroid_app() or MeloPermissions.has_audio_access()):
             self._start_scan()
             return
 
