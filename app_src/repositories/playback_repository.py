@@ -223,6 +223,8 @@ class KivySoundController:
             self._sound.resume()
         elif state == "stop":
             self._sound.play()
+            if on_pydroid_app():
+                self._sound.seek(self._pos)
         # Already 'play' do do nothing.
         # Kivy's Sound.play() on a playing sound stops it first and restarts,
         # which dispatches on_stop;
@@ -237,7 +239,11 @@ class KivySoundController:
             return
         if self._sound.state == "play":
             self._pos = self.get_pos()
-            self._sound.pause()
+            if on_pydroid_app():
+                self._sound.stop()
+                self._sound.state="stop"
+            else:
+                self._sound.pause()
         self._paused = True
         self._playing = False
         self._send_playing_state_to_viewmodel(False)
