@@ -1,2 +1,2 @@
 - back btn
-- time stamp text to far from slider 
+- time stamp text too far from slider 
