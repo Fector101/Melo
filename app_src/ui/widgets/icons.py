@@ -94,17 +94,19 @@ class Icon(Widget):
                   color=self.draw, glyph_size=self.draw,
                   glyph_scale=self.draw)
         self.draw()
+        # Never deleting
+        # self.paint_tap_area()
 
-    # Never deleting
-    #     with self.canvas.before:
-    #         Color(.22, 1, 1, 1)
-    #         self.dev00 = Rectangle(radius=[dp(1.7)])
-    #     self.bind(pos=self._upd, size=self._upd)
-    #     self._upd()
-    #
-    # def _upd(self, *_):
-    #     self.dev00.pos = (self.x, self.y)
-    #     self.dev00.size = (self.width , self.height)
+    def paint_tap_area(self):
+        with self.canvas.before:
+            Color(.22, 1, 1, 1)
+            self.dev00 = Rectangle(radius=[dp(1.7)])
+        self.bind(pos=self._upd, size=self._upd)
+        self._upd()
+
+    def _upd(self, *_):
+        self.dev00.pos = (self.x, self.y)
+        self.dev00.size = (self.width , self.height)
 
     def glyph_box(self):
         """Where the glyph is drawn: the widget box, or ``glyph_size`` centred."""

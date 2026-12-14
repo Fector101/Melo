@@ -11,7 +11,6 @@ from kivy.properties import (BooleanProperty, NumericProperty, StringProperty,
 from kivy.uix.floatlayout import FloatLayout
 from kivy.metrics import dp
 
-from ui.theme import PLAYER_HEIGHT
 from ui.widgets.player import Player
 
 #: Screens that show the bar. The update screen has no slot for it.
@@ -33,7 +32,7 @@ class PlayerHost(FloatLayout):
         self._screen = None
         self.search_query_banner = None
 
-        self.player = Player(size_hint=(1, None), height=PLAYER_HEIGHT)
+        self.player = Player()
         self.add_widget(self.player)
         self._bind_view_model()
         self._bind_widgets()
@@ -104,9 +103,9 @@ class PlayerHost(FloatLayout):
     def _place(self, *_):
         """Pin the bar to the bottom edge, above the navigation buttons."""
         bar = self.player
-        bar.width = self.width
-        bar.height = PLAYER_HEIGHT
-        y = self.inset_bottom if self.visible else -PLAYER_HEIGHT
+        # bar.width = self.width
+        # bar.height = PLAYER_HEIGHT
+        y = self.inset_bottom if self.visible else -bar.height
         # Child coordinates are relative to the host; the host itself fills
         # the root at (0, 0).
         bar.pos = (0, y)
@@ -135,4 +134,4 @@ class PlayerHost(FloatLayout):
         """The header banner btn was tapped: reopen the query that made the queue."""
         self.manager.open_search(self.search_query)
 
-__all__ = ("PLAYER_HEIGHT", "PLAYER_SCREENS", "PlayerHost")
+__all__ = ("PLAYER_SCREENS", "PlayerHost")
