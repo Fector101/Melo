@@ -23,10 +23,10 @@ logger = logging.getLogger("melo.playback")
 
 _MediaNotification = None
 
-def on_kivy_3_android():
-    """Return True if the Kivy version is 3.x on Android."""
+def on_kivy_3():
+    """Return True if the Kivy version is 3.x"""
     # guard for older versions of kivy like on pyroid3
-    return on_android_platform() and __version__ in ["3.0.0.dev0", "3.0.0"]
+    return __version__ in ["3.0.0.dev0", "3.0.0"]
 
 def _media_notification():
     """The notification class, imported only when a track starts playing.
@@ -56,15 +56,19 @@ def _sound_loader():
     cost off the first-frame path (same pattern as ``_media_notification``).
     """
     global _KivySoundLoader
-    if not on_kivy_3_android():
-        from kivy.core.audio.audio_android import SoundAndroidPlayer
-        _KivySoundLoader=SoundAndroidPlayer
-    if _KivySoundLoader is None:
-        try:
-            from kivy.core.audio_output import SoundLoader
-        except ModuleNotFoundError:  # pragma: no cover - older Kivy
-            from kivy.core.audio import SoundLoader
+    if _KivySoundLoader:
+        return _KivySoundLoader
+
+    if on_kivy_3():
+        from kivy.core.audio_output import SoundLoader
         _KivySoundLoader = SoundLoader
+    else:
+        if on_android_platform():
+            from kivy.core.audio.audio_android import SoundAndroidPlayer
+            _KivySoundLoader = SoundAndroidPlayer
+        else:
+            from kivy.core.audio import SoundLoader
+            _KivySoundLoader = SoundLoader
     return _KivySoundLoader
 
 
@@ -83,11 +87,13 @@ def _load_kivy_sound(path):
     file, and desktop just uses the default.
     """
     loader = _sound_loader()
-    if not on_kivy_3_android():
-        return loader(source=path)
     if on_android_platform():
-        return loader.load(path, audio_output_provider="android")
-    return loader.load(path)
+        if on_kivy_3():
+            return loader.load(path, audio_output_provider="android")
+        else:
+            return loader(source=path) # SoundAndroidPlayer
+    else:
+        return loader.load(path) # not on android
 
 
 def _keep_cpu_awake(sound):
@@ -229,7 +235,7 @@ class KivySoundController:
             self._sound.resume()
         elif state == "stop":
             self._sound.play()
-            if not on_kivy_3_android():
+            if not on_kivy_3():
                 self._sound.seek(self._pos)
         # Already 'play' do do nothing.
         # Kivy's Sound.play() on a playing sound stops it first and restarts,
@@ -245,7 +251,7 @@ class KivySoundController:
             return
         if self._sound.state == "play":
             self._pos = self.get_pos()
-            if not on_kivy_3_android():
+            if not on_kivy_3():
                 self._sound.stop()
                 self._sound.state="stop"
             else:
