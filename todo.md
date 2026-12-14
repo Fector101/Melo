@@ -1,2 +1,3 @@
 - back btn
-- time stamp text too far from slider 
+- time stamp text too far from slider
+- clear btn stay focuse on input if user was originally in inputbox
