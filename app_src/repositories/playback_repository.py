@@ -16,7 +16,7 @@ Why Kivy's own ``SoundLoader``:
 
 import logging
 
-from android_notify.config import on_android_platform
+from android_notify.config import on_android_platform, on_pydroid_app
 logger = logging.getLogger("melo.playback")
 
 _MediaNotification = None
@@ -50,6 +50,9 @@ def _sound_loader():
     cost off the first-frame path (same pattern as ``_media_notification``).
     """
     global _KivySoundLoader
+    if on_pydroid_app():
+        from kivy.core.audio.audio_android import SoundAndroidPlayer
+        _KivySoundLoader=SoundAndroidPlayer
     if _KivySoundLoader is None:
         try:
             from kivy.core.audio_output import SoundLoader
@@ -74,6 +77,8 @@ def _load_kivy_sound(path):
     file, and desktop just uses the default.
     """
     loader = _sound_loader()
+    if on_pydroid_app():
+        return loader(source=path)
     if on_android_platform():
         return loader.load(path, audio_output_provider="android")
     return loader.load(path)
