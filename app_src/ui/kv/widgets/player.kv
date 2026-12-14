@@ -5,7 +5,7 @@
 <Player>:
     orientation: "vertical"
     size_hint_y: None
-    height: self.minimum_height#THEME.PLAYER_HEIGHT
+    height: self.minimum_height
     padding: dp(14), dp(20), dp(14), dp(10)
     spacing: dp(10)
     canvas.before:
@@ -17,7 +17,7 @@
     BoxLayout:
         spacing: dp(14)
         size_hint_y: None
-        padding:0,0,0,dp(16)
+        padding:0,0,0,dp(3)
         height: self.minimum_height
         Art:
             source: root.art
@@ -63,7 +63,7 @@
             padding: dp(8)
             on_value: root.position = self.value
             size_hint_y: None
-            height: dp(10)
+            height: dp(20)
             canvas.before:
                 Color:
                     rgba: 1, .09, .1, 0
@@ -74,7 +74,7 @@
         BoxLayout:
             size_hint_y: None
             height: self.minimum_height
-            padding: dp(8), dp(15),dp(8),0
+            padding: dp(8), dp(5),dp(8),0
              
             Label:
                 text: format_duration(root.position)

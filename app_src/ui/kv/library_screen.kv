@@ -66,11 +66,7 @@
                 size_hint_y: None
                 height: self.minimum_height
                 padding: (0, 0, 0, 50) # SearchQueueBanner
-        Widget:
-            id: player_slot
-            size_hint_y: None
-            height: THEME.PLAYER_HEIGHT
     Fab:
         id: fab
         right: root.right - dp(30)
-        y: player_slot.top + dp(24) + dp(20)
+        pos_hint: {"y": .05}

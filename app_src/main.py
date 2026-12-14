@@ -70,11 +70,17 @@ class MeloApp(App):
         # One player bar for the whole app. It sits above the screens, so
         # library -> search never creates a second Player widget.
         self.player_host = PlayerHost(self.screen_manager.player_view_model, manager=self.screen_manager)
+        self.player_host.player.bind(height = self.set_screen_manager_height)
         root.add_widget(self.player_host)
 
         # Avoiding black after splash screen so waiting a bit before scan.
         Clock.schedule_once(self.on_startup_clock_scheduler, 1)
         return root
+    
+    def set_screen_manager_height(self, instance, height):
+        self.screen_manager.size_hint_y = None
+        self.screen_manager.height = Window.height - height
+        self.screen_manager.pos_hint = {"top": 1}
 
     def on_startup_clock_scheduler(self, dt):
         # Bouncing the Clock so it doesn't interfere with UI generation,
