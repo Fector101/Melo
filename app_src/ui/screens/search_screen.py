@@ -179,7 +179,7 @@ class SearchScreen(Screen):
             self._focus_event.cancel()
             self._focus_event = None
 
-    def _focus_search(self, _dt):
+    def _focus_search(self, _dt=0):
         self.ids.search_input.focus = True
 
     def _on_window_key(self, _window, key, *_):
@@ -210,5 +210,16 @@ class SearchScreen(Screen):
 
     def _on_search_status_text(self, _, value):
         self.search_status_text = value
-
+      
+    def on_touch_down(self, touch):
+        search_input = self.ids.search_input
+        if search_input.focus:
+            box = self.ids.search_box
+            x, y = box.to_window(*box.pos)
+            w, h = box.size
+            inside = x <= touch.x <= x + w and y <= touch.y <= y + h
+            if not inside:
+                search_input.focus = False
+        return super().on_touch_down(touch)
+      
 load_kv("search_screen.kv")
