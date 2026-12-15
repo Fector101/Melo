@@ -37,8 +37,8 @@ class FillSlider(Slider):
     def _upd(self, *_):
         pad = self.padding
         thumb_height = self._thumb.size[1]
-        self._track.pos = (self.x + pad, self.center_y - dp(1.7))
-        self._track.size = (self.width - 2 * pad, dp(3.5))
+        self._track.pos = (self.x + pad, self.center_y - dp(2))
+        self._track.size = (self.width - 2 * pad, dp(4))
         self._thumb.pos = (self.value_pos[0] - dp(9), self.center_y - thumb_height / 2)
 
 
@@ -54,3 +54,5 @@ class FillSlider(Slider):
             if callback is not None:
                 callback(self.value)
         return super().on_touch_up(touch)
+
+# when moving slider controlling slider for more than 0.3secs hide thumb
