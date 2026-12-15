@@ -179,7 +179,7 @@ class SearchScreen(Screen):
             self._focus_event.cancel()
             self._focus_event = None
 
-    def _focus_search(self):
+    def _focus_search(self, _dt):
         self.ids.search_input.focus = True
 
     def _on_window_key(self, _window, key, *_):
