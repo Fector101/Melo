@@ -66,6 +66,7 @@
                 glyph_size: dp(22), dp(22)
                 on_release: root.go_back()
             BoxLayout:
+                id: search_box
                 padding: dp(14), 0, dp(8), 0
                 spacing: dp(10)
                 canvas.before:
@@ -93,6 +94,7 @@
                     font_size: "16sp"
                     padding: [0, max(0, (self.height - self.line_height) / 2), 0, 0]
                     on_text: root.query = self.text
+                    unfocus_on_touch: False
                 TransportIcon:
                     id: clear_button
                     kind: "close"
