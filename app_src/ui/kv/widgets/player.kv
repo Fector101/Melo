@@ -57,7 +57,7 @@
             max: root.total
             value: root.position
             value_track: True
-            value_track_color: THEME.ACCENT
+            value_track_color: THEME.ACCENT if self.value else (0,0,0,0)
             value_track_width: dp(2)
             cursor_size: 0, 0
             padding: dp(8)
