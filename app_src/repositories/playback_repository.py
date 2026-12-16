@@ -18,7 +18,7 @@ import logging
 
 from kivy._version import __version__
 
-from android_notify.config import on_android_platform, on_pydroid_app
+from android_notify.config import on_android_platform
 logger = logging.getLogger("melo.playback")
 
 _MediaNotification = None
