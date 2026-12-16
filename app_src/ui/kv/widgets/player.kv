@@ -57,7 +57,7 @@
             max: root.total
             value: root.position
             value_track: True
-            value_track_color: THEME.ACCENT
+            value_track_color: THEME.ACCENT if self.value else (0,0,0,0)
             value_track_width: dp(2)
             cursor_size: 0, 0
             padding: dp(8)
@@ -126,7 +126,7 @@
             id: repeat_button
             kind: "repeat"
             size: dp(44), dp(44)
-            glyph_size: dp(25), dp(25)
+            glyph_size: dp(22), dp(22)
             color: THEME.ACCENT if root.loop_on else THEME.FG
             # centre_x is where the 25 dp glyph already sits: the bigger box
             # grows around it instead of shifting it.

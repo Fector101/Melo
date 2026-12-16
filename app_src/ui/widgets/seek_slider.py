@@ -26,10 +26,10 @@ class FillSlider(Slider):
         super().__init__(**kw)
         with self.canvas.before:
             Color(.22, .24, .28, 1)          # track colour (lower = darker)
-            self._track = RoundedRectangle(radius=[dp(1.7)])
+            self._track = RoundedRectangle(radius=[dp(2)])
         with self.canvas.after:
-            Color(*ACCENT)
-            self._thumb = Ellipse(size=(dp(12), dp(12)))
+            self._thumb_color = Color(*ACCENT)
+            self._thumb = Ellipse(size=(dp(9), dp(9)))
         self.bind(pos=self._upd, size=self._upd,
                   value_pos=self._upd, padding=self._upd)
         self._upd()
@@ -37,9 +37,10 @@ class FillSlider(Slider):
     def _upd(self, *_):
         pad = self.padding
         thumb_height = self._thumb.size[1]
-        self._track.pos = (self.x + pad, self.center_y - dp(1.7))
-        self._track.size = (self.width - 2 * pad, dp(3.5))
-        self._thumb.pos = (self.value_pos[0] - dp(9), self.center_y - thumb_height / 2)
+        self._track.pos = (self.x + pad, self.center_y - dp(2))
+        self._track.size = (self.width - (2 * pad), dp(4))
+        self._thumb.pos = (self.value_pos[0]-1, self.center_y - thumb_height / 2)
+        self._thumb_color.a = 1 if self.max > 0 else 0
 
 
     def on_touch_down(self, touch):
@@ -54,3 +55,5 @@ class FillSlider(Slider):
             if callback is not None:
                 callback(self.value)
         return super().on_touch_up(touch)
+
+# when controlling slider show thumb

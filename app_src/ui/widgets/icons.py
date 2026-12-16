@@ -148,7 +148,7 @@ class Icon(Widget):
                 Rectangle(pos=(x, y + h / 2 - t / 2), size=(w, t))
                 Rectangle(pos=(x + w / 2 - t / 2, y), size=(t, h))
             elif k == "repeat":
-                lw = dp(1.3)
+                lw = dp(1)
                 L, R = x + w * .15, x + w * .85
                 T, B = y + h * .75, y + h * .25
                 r = min(w, h) * .17  # corner radius
