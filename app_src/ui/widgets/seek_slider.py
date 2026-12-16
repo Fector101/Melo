@@ -29,7 +29,7 @@ class FillSlider(Slider):
             self._track = RoundedRectangle(radius=[dp(2)])
         with self.canvas.after:
             self._thumb_color = Color(*ACCENT)
-            self._thumb = Ellipse(size=(dp(8), dp(8)))
+            self._thumb = Ellipse(size=(dp(9), dp(9)))
         self.bind(pos=self._upd, size=self._upd,
                   value_pos=self._upd, padding=self._upd)
         self._upd()
