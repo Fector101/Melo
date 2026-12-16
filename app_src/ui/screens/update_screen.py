@@ -255,7 +255,7 @@ class UpdateScreen(Screen):
         Window.unbind(on_keyboard=self._on_window_key)
 
     def _on_window_key(self, _window, key, *_):
-        if key == 27:
+        if key in (27, 1073742106):
             self.on_back()
             return True
         return False

@@ -183,7 +183,7 @@ class SearchScreen(Screen):
         self.ids.search_input.focus = True
 
     def _on_window_key(self, _window, key, *_):
-        if (key == 27 and self.manager is not None
+        if (key in (27, 1073742106) and self.manager is not None
                 and self.manager.current == "search"):
             self.go_back()
             return True
