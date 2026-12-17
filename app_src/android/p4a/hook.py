@@ -27,6 +27,7 @@ FILE_PROVIDER = f"""
 NETWORK_SECURITY_CONFIG = Path(__file__).resolve().parent.parent / "res" / "xml" / "network_security_config.xml"
 NETWORK_SECURITY_ATTRIBUTE = 'android:networkSecurityConfig="@xml/network_security_config"'
 
+FOREGROUND_SERVICE_NAME = f"{package}.ServiceMyplayer"
 
 
 def _inject_file_provider(manifest_path):
@@ -53,6 +54,54 @@ def _inject_network_xml_for_tests(manifest_path):
     manifest_path.write_text(content, encoding="utf-8")
 
 
+def _inject_stop_with_task(manifest_path):
+    """Keep Melo's media foreground service alive when its task is removed.
+
+    p4a generates the <service /> tag from its SDL3 manifest template. Patching
+    the dist copy here mirrors what android_widgets.maker's
+    inject_foreground_service_types did before p4a learned how to set service
+    types itself. stopWithTask already defaults to false; spelling it out makes
+    the intent explicit and stops a template or dependency change from silently
+    opting in to true.
+    """
+    manifest_path = Path(manifest_path)
+    content = manifest_path.read_text(encoding="utf-8")
+
+    target = f'android:name="{FOREGROUND_SERVICE_NAME}"'
+    start = content.find(target)
+    if start == -1:
+        raise RuntimeError(
+            f"Could not find {FOREGROUND_SERVICE_NAME} in {manifest_path}. "
+            "Refusing to build: update the p4a hook to match the new manifest."
+        )
+
+    end = content.find("/>", start)
+    if end == -1:
+        raise RuntimeError(
+            f"Found {FOREGROUND_SERVICE_NAME} in {manifest_path} but no '/>' "
+            "closing tag. Refusing to build: update the p4a hook to match the "
+            "new manifest."
+        )
+
+    segment = content[start:end]
+    if 'android:stopWithTask="false"' in segment:
+        print(f"{FOREGROUND_SERVICE_NAME} already has android:stopWithTask=false")
+        return
+
+    if 'android:stopWithTask="true"' in segment:
+        patched = (
+            content[:start]
+            + segment.replace('android:stopWithTask="true"',
+                              'android:stopWithTask="false"')
+            + content[end:]
+        )
+    else:
+        patched = content[:end] + ' android:stopWithTask="false"' + content[end:]
+
+    manifest_path.write_text(patched, encoding="utf-8")
+    print(f"Added android:stopWithTask=false to {FOREGROUND_SERVICE_NAME}")
+
+
 def before_apk_build(toolchain):
     """Patch the dist Java sources immediately before Gradle compiles them."""
     presplash_patch.patch_presplash(toolchain)
@@ -65,6 +114,7 @@ def after_apk_build(toolchain):
     manifest_path = Path(toolchain._dist.dist_dir) / "src" / "main" / "AndroidManifest.xml"
     _inject_file_provider(manifest_path)
     _inject_network_xml_for_tests(manifest_path)
+    _inject_stop_with_task(manifest_path)
     print(f"content: {manifest_path.read_text(encoding='utf-8')}")
     
     print("-----------------\n")

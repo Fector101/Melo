@@ -148,3 +148,68 @@ def test_missing_package_and_gradle_is_a_hard_error(
 
     with pytest.raises(RuntimeError, match="Could not find the app package"):
         hook._inject_file_provider(manifest)
+
+
+SERVICE_MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="@string/app_name">
+        <service android:name="io.github.fector101.melo.ServiceMyplayer"
+                 android:foregroundServiceType="mediaPlayback"
+                 android:process=":service_Myplayer" />
+        <service android:name="io.github.fector101.melo.ServiceOther"
+                 android:process=":service_Other" />
+    </application>
+</manifest>
+"""
+
+
+def _service_tag(text, name):
+    start = text.index(f'android:name="{name}"')
+    return text[start:text.index("/>", start)]
+
+
+def test_stop_with_task_is_added_to_the_media_service(dist):
+    manifest = _write_manifest(dist, SERVICE_MANIFEST)
+
+    _load_hook()._inject_stop_with_task(manifest)
+
+    text = manifest.read_text(encoding="utf-8")
+    assert 'android:stopWithTask="false"' in _service_tag(
+        text, "io.github.fector101.melo.ServiceMyplayer")
+    assert 'android:stopWithTask' not in _service_tag(
+        text, "io.github.fector101.melo.ServiceOther")
+
+
+def test_stop_with_task_injection_is_idempotent(dist):
+    manifest = _write_manifest(dist, SERVICE_MANIFEST)
+    hook = _load_hook()
+
+    hook._inject_stop_with_task(manifest)
+    first = manifest.read_text(encoding="utf-8")
+    hook._inject_stop_with_task(manifest)
+
+    assert manifest.read_text(encoding="utf-8") == first
+    assert first.count("android:stopWithTask") == 1
+
+
+def test_existing_stop_with_task_true_is_replaced(dist):
+    manifest = _write_manifest(
+        dist, SERVICE_MANIFEST.replace(
+            'android:foregroundServiceType="mediaPlayback"',
+            'android:foregroundServiceType="mediaPlayback"\n'
+            '                 android:stopWithTask="true"'))
+
+    _load_hook()._inject_stop_with_task(manifest)
+
+    segment = _service_tag(
+        manifest.read_text(encoding="utf-8"),
+        "io.github.fector101.melo.ServiceMyplayer")
+    assert 'android:stopWithTask="false"' in segment
+    assert 'android:stopWithTask="true"' not in segment
+
+
+def test_missing_media_service_is_a_hard_error(dist):
+    manifest = _write_manifest(dist, MANIFEST_WITHOUT_PACKAGE)
+
+    with pytest.raises(RuntimeError, match="ServiceMyplayer"):
+        _load_hook()._inject_stop_with_task(manifest)

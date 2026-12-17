@@ -1,4 +1,5 @@
 """The library screen: the list of tracks, the player and the scan button."""
+import time
 
 from kivy.properties import NumericProperty, StringProperty
 from kivy.uix.screenmanager import Screen
@@ -6,7 +7,14 @@ from kivy.uix.screenmanager import Screen
 from ui import load_kv, widgets  # noqa: F401  (importing registers the widgets)
 from ui.format import format_duration
 
+def start_service(instance=None, touch=None):
+    from android import mActivity
+    from jnius import autoclass
 
+    context = mActivity.getApplicationContext()
+    service_name = "Myplayer"
+    service = autoclass(context.getPackageName() + '.Service' + service_name.capitalize())
+    service.start(mActivity, "")
 
 class LibraryScreen(Screen):
     """The root widget of the app.
@@ -105,7 +113,11 @@ class LibraryScreen(Screen):
         """A row was tapped: play that track."""
         track = self.library.track_by_path(path)
         if track is not None:
+            t = time.time()
+            # No threading notification - 0.8858668804168701
+            # threading notification - 0.44440484046936035
             self.player.play_track(track)
+            print(f"time: {time.time()-t}")
 
     def _on_current_track(self, _instance, track):
         """Highlight the row of the track that is playing."""
@@ -125,6 +137,11 @@ class LibraryScreen(Screen):
     def _on_scan(self, *_):
         """The scan button was tapped."""
         self.library.scan()
+        # return
+        try:
+            start_service()
+        except Exception as e:
+            print(f"Failed to start service: {e}")
 
     def _on_status_text(self, _instance, value):
         self.status_text = value
