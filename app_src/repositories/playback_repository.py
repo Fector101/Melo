@@ -15,6 +15,7 @@ Why Kivy's own ``SoundLoader``:
 """
 
 import logging
+import threading
 
 from kivy._version import __version__
 
@@ -382,15 +383,17 @@ class PlaybackRepository:
         """Show ``title``/``artist`` in the media notification."""
         if self._controller is None:
             return
-        
-        self._notification = _media_notification()(
-            mediaController=self._controller,
-            on_next=self._on_next,
-            on_previous=self._on_previous,
-        )
-        self._notification.setNowPlaying(str(title), artist)
-        self.sync_notification()
 
+        def test():
+            self._notification = _media_notification()(
+                mediaController=self._controller,
+                on_next=self._on_next,
+                on_previous=self._on_previous,
+            )
+            self._notification.setNowPlaying(str(title), artist)
+            self.sync_notification()
+        # threading.Thread(target=test).start()
+        test()
     def sync_notification(self):
         """Push the current playback state into the notification."""
         if self._notification is not None:
