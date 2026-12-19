@@ -1,12 +1,8 @@
 # services/my_player.py
 import time
 
-
-from android.broadcast import BroadcastReceiver  # type: ignore
-from android_notify import Notification
-
-from android_notify.config import get_package_name, get_python_activity_context
-from android_notify.internal.java_classes import Intent, Bundle
+from android_notify.config import get_package_name
+from utils.service_tools.full_duplex import BroadcastReceiverCustom, BroadcastSender
 
 package = get_package_name()
 
@@ -127,24 +123,27 @@ class BroadcastReceiverCustom:
 def handle_song_change_action(dict_data):
     source = dict_data["source"]
     list_of_songs = dict_data["list_of_songs"]
-
+    print(f"""
+    source: {source}
+    list_of_songs: {list_of_songs}
+    """)
     pass
 
 def handle_state_action(dict_data):
     value = dict_data["value"]
-    pass
+    print(f"handle_state_action: {value}")
 
 def handle_pos_action(dict_data):
     value = dict_data["value"]
-    pass
+    print(f"handle_pos_action: {value}")
 
 def handle_prev_action(dict_data):
-    value = dict_data["value"]
-    pass
+    # value = dict_data["value"]
+    print(f"handle_prev_action: {dict_data}")
 
 def handle_next_action(dict_data):
-    value = dict_data["value"]
-    pass
+    # value = dict_data["value"]
+    print(f"handle_next_action: {dict_data}")
 
 bc_receiver = BroadcastReceiverCustom()
 bc_receiver.attach_callback("song_change", handle_song_change_action)
@@ -152,7 +151,7 @@ bc_receiver.attach_callback("state", handle_state_action)
 bc_receiver.attach_callback("pos", handle_pos_action)
 bc_receiver.attach_callback("prev", handle_prev_action)
 bc_receiver.attach_callback("next", handle_next_action)
-
+bc_receiver.start()
 
 # song_change - str - source <- it will be a uri of the song in list
 # state - str - "play" or "pause"

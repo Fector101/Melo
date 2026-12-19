@@ -13,7 +13,7 @@ class BroadcastSender:
     def get_bundle(dict_data: dict):
         bundle = Bundle()
         for key, value in dict_data.items():
-            print(f"{key}: {value}->{type(value)}")
+            # print(f"{key}: {value}->{type(value)}")
 
             if isinstance(value, bool):  # before int, bool is an int subclass
                 bundle.putBoolean(key, value)
