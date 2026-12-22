@@ -12,20 +12,10 @@ from kivy.uix.floatlayout import FloatLayout
 from kivy.metrics import dp
 
 from ui.widgets.player import Player
-from utils.service_tools.full_duplex import BroadcastSender
 
 #: Screens that show the bar. The update screen has no slot for it.
 PLAYER_SCREENS = ("library", "search")
 
-
-
-# sent from ui to service
-bc_sender = BroadcastSender()
-# bc_sender.send_broadcast("song_change", {'source': '/stoe/a.mp3', "list_of_songs": ["a.mp3","b.mp3"]})
-# bc_sender.send_broadcast("state", {"value": "pause"})
-# bc_sender.send_broadcast("pos", {"value": 0})
-# bc_sender.send_broadcast("prev", {})
-# bc_sender.send_broadcast("next", {})
 
 class PlayerHost(FloatLayout):
     """Owns the one player bar and keeps it in sync with the player view model."""
@@ -95,19 +85,11 @@ class PlayerHost(FloatLayout):
     def _bind_widgets(self):
         vm = self.view_model
         ids = self.player.ids
-
-        # ids.prev_button.bind(on_release=lambda *_: vm.previous_track())
-        # ids.play_button.bind(on_release=lambda *_: vm.toggle_play_pause())
-        # ids.next_button.bind(on_release=lambda *_: vm.next_track())
-        # ids.repeat_button.bind(on_release=lambda *_: vm.toggle_loop())
-        #
-        ids.prev_button.bind(on_release=lambda *_: bc_sender.send_broadcast("prev", {}))
-        ids.play_button.bind(on_release=lambda *_: bc_sender.send_broadcast("state", {"value": "pause"}))
-        ids.next_button.bind(on_release=lambda *_: bc_sender.send_broadcast("next", {}))
-        ids.repeat_button.bind(on_release=lambda *_: bc_sender.send_broadcast("song_change", {'source': '/stoe/a.mp3', "list_of_songs": ["a.mp3","b.mp3"]}))
-
-        # ids.seek.on_seek_requested = vm.seek
-        ids.seek.on_seek_requested = lambda seconds: bc_sender.send_broadcast("pos", {"value": seconds})
+        ids.prev_button.bind(on_release=lambda *_: vm.previous_track())
+        ids.play_button.bind(on_release=lambda *_: vm.toggle_play_pause())
+        ids.next_button.bind(on_release=lambda *_: vm.next_track())
+        ids.repeat_button.bind(on_release=lambda *_: vm.toggle_loop())
+        ids.seek.on_seek_requested = vm.seek
         ids.seek.bind(seeking=lambda _widget, value: vm.set_seeking(value))
 
     def _on_current_screen(self, _manager, screen):
