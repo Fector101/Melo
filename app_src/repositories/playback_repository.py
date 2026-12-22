@@ -15,9 +15,8 @@ Why Kivy's own ``SoundLoader``:
 """
 
 import logging
-import threading
 
-from kivy._version import __version__
+from kivy._version import __version__  # type: ignore
 
 from android_notify.config import on_android_platform
 logger = logging.getLogger("melo.playback")
@@ -61,7 +60,7 @@ def _sound_loader():
         return _KivySoundLoader
 
     if on_kivy_3():
-        from kivy.core.audio_output import SoundLoader
+        from kivy.core.audio_output import SoundLoader # type: ignore
         _KivySoundLoader = SoundLoader
     else:
         if on_android_platform():
@@ -90,7 +89,7 @@ def _load_kivy_sound(path):
     loader = _sound_loader()
     if on_android_platform():
         if on_kivy_3():
-            return loader.load(path, audio_output_provider="android")
+            return loader.load(path, audio_output_provider="android")  # type: ignore
         else:
             return loader(source=path) # SoundAndroidPlayer
     else:
@@ -109,10 +108,10 @@ def _keep_cpu_awake(sound):
         return
     try:
         from android_notify.config import get_python_activity_context
-        from core.android_bridge import autoclass
+        from android_notify.internal.java_classes import _LazyJavaClass  # type: ignore
 
-        power = autoclass("android.os.PowerManager")
-        player.setWakeMode(get_python_activity_context(), power.PARTIAL_WAKE_LOCK)
+        PowerManager = _LazyJavaClass("PowerManager", "android.os.PowerManager")
+        player.setWakeMode(get_python_activity_context(), PowerManager.PARTIAL_WAKE_LOCK)
     except Exception as error:
         logger.debug("setWakeMode unavailable: %s", error)
 
@@ -162,7 +161,7 @@ class KivySoundController:
             _keep_cpu_awake(self._sound)
         return self._sound is not None
     
-    def _on_sound_ended(self, *args):
+    def _on_sound_ended(self, *_):
         # on_eos, unlike on_stop, means playback reached the end. on_stop also
         # fires when the sound is stopped or restarted (Sound.play() on a
         # sound that is already playing), which is not the end of the track.
@@ -180,8 +179,8 @@ class KivySoundController:
             try:
                 try:
                     self._sound.unbind(on_eos=self._on_sound_ended)
-                except Exception:
-                    pass
+                except Exception as error_unbinding_on_eos:
+                    print(f"error_unbinding_on_eos:{error_unbinding_on_eos}")
                 self._sound.stop()
                 self._sound.unload()
             except Exception as error:
@@ -238,7 +237,7 @@ class KivySoundController:
             self._sound.play()
             if not on_kivy_3():
                 self._sound.seek(self._pos)
-        # Already 'play' do do nothing.
+        # Already 'play' do nothing.
         # Kivy's Sound.play() on a playing sound stops it first and restarts,
         # which dispatches on_stop;
         # a duplicate play command (notification, double tap) would otherwise look like a track end.
@@ -383,17 +382,15 @@ class PlaybackRepository:
         """Show ``title``/``artist`` in the media notification."""
         if self._controller is None:
             return
+        
+        self._notification = _media_notification()(
+            mediaController=self._controller,
+            on_next=self._on_next,
+            on_previous=self._on_previous,
+        )
+        self._notification.setNowPlaying(str(title), artist)
+        self.sync_notification()
 
-        def test():
-            self._notification = _media_notification()(
-                mediaController=self._controller,
-                on_next=self._on_next,
-                on_previous=self._on_previous,
-            )
-            self._notification.setNowPlaying(str(title), artist)
-            self.sync_notification()
-        # threading.Thread(target=test).start()
-        test()
     def sync_notification(self):
         """Push the current playback state into the notification."""
         if self._notification is not None:
