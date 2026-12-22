@@ -1,4 +1,6 @@
+import os
 import traceback
+os.environ["ANDROID_NOTIFY_NO_ANDROIDX"] = "1"
 
 from utils.service_tools.core_helper import get_formatted_now, make_sure_service_runs_for_at_least_5mins
 
@@ -9,7 +11,7 @@ try:
     # Avoids process getting marked as bad because of foreseen edge case
     import android_platform.services.service_logic
 except Exception as fatal_error_running_service_logic:
-    print(f"fatal_error_running_service_logic: {fatal_error_running_service_logic}")
+    print(f"\nfatal_error_running_service_logic: {fatal_error_running_service_logic}\n")
     traceback.print_exc()
 
 

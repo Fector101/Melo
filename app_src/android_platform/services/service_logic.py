@@ -1,10 +1,19 @@
 import os, time
-os.environ["ANDROID_NOTIFY_NO_ANDROIDX"] = "1"
+import threading
+
 
 from kivy.core.audio_output import SoundLoader  # type: ignore
 
-from android_notify.config import get_package_name
+from android_notify.config import get_package_name, on_android_platform
 from android_notify.media import MediaNotification
+from android_notify.config import get_python_activity_context
+from android_notify.internal.java_classes import Uri
+
+if on_android_platform():
+    from android_notify.internal.java_classes import _LazyJavaClass
+    MediaMetadataRetriever = _LazyJavaClass("MediaMetadataRetriever", 'android.media.MediaMetadataRetriever')
+else:
+    from android_notify.internal.facade import MediaMetadataRetriever
 
 from utils.service_tools.full_duplex import BroadcastReceiverCustom
 
@@ -13,6 +22,7 @@ package = get_package_name()
 current_sound_index = -1
 received_songs = []
 sound = None
+notification = None
 
 
 def get_value_from_dict(dict_data, key):
@@ -40,7 +50,15 @@ def handle_song_change_action(dict_data):
 def handle_state_action(dict_data):
     value = get_value_from_dict(dict_data,"value")
     print(f"handle_state_action: {value}")
+    if not sound:
+        print("No sound object")
 
+    if sound.state == "pause":
+        sound.resume()
+    elif sound.state == "play":
+        sound.pause()
+    else:
+        print(f"Unknown state: {sound.state}")
 
 def handle_pos_action(dict_data):
     value = get_value_from_dict(dict_data,"value")
@@ -97,7 +115,7 @@ def _play_prev_sound(*args):
 
 
 def play_song(source:str, list_of_songs:list):
-    global current_sound_index, received_songs, sound
+    global current_sound_index, received_songs, sound, notification
 
     if sound is not None:
         sound.stop()
@@ -111,14 +129,46 @@ def play_song(source:str, list_of_songs:list):
         on_next=_end_of_sound,
         on_previous=_play_prev_sound
     )
-    notification.setNowPlaying(
-        os.path.splitext(os.path.basename(source))[0], "Example Artist"
-    )
     notification.start_foreground_service()
+    thread_title_and_artist_retrieve(source=source, callback=update_display_title_and_artist)
+
     current_sound_index = list_of_songs.index(source)
     received_songs = list_of_songs
     print(f"current_sound_index: {current_sound_index}")
 
+
+def update_display_title_and_artist(title,artist):
+    if notification:
+        notification.setNowPlaying(title, artist)
+
+def thread_title_and_artist_retrieve(source, callback):
+
+    def values_getter():
+        retriever = None
+        title = os.path.splitext(os.path.basename(source))[0]
+        artist = ""
+        try:
+            retriever = MediaMetadataRetriever()
+
+            if str(source).startswith("content://"):
+                context = get_python_activity_context()
+                retriever.setDataSource(context, Uri.parse(source))
+            else:
+                retriever.setDataSource(source)
+
+            title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+            artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST) or "Unknown Artist"
+
+            print(f"raw value: {title}")
+            title = title or os.path.splitext(os.path.basename(source))[0]
+
+        finally:
+            if retriever:
+                retriever.release()
+
+        callback(title = title, artist = artist)
+
+    threading.Thread(target=values_getter).start()
 
 
 foreground_service_alive = True
