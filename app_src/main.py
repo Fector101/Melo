@@ -27,7 +27,7 @@ from kivy.utils import platform
 # 0.07610249519348145
 from android_notify import logger as android_notify_logger
 from android_notify.config import on_pydroid_app
-    
+
 # 0.006603717803955078
 from utils.permissions import MeloPermissions
 from repositories.intent_repository import IntentRepository
@@ -41,9 +41,7 @@ from ui.widgets.player_host import PlayerHost
 
 android_notify_logger.setLevel(logging.WARNING)
 logger = logging.getLogger("melo")
-
-if not logging.getLogger().handlers:
-    logging.basicConfig(level=logging.WARNING, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+logger.setLevel(logging.WARNING)
 
 
 if platform not in ("android", "ios"):
@@ -76,7 +74,7 @@ class MeloApp(App):
         # Avoiding black after splash screen so waiting a bit before scan.
         Clock.schedule_once(self.on_startup_clock_scheduler, 1)
         return root
-    
+
     def set_screen_manager_height(self, instance, height):
         self.screen_manager.size_hint_y = None
         self.screen_manager.height = Window.height - height

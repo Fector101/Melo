@@ -96,7 +96,7 @@ class BroadcastReceiverCustom:
         self.br.start()
 
     def stop(self):
-        if self.br:
+        if not self.br:
             return
         self.br.stop()
         self.br=None
