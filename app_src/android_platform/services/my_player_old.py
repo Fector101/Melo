@@ -50,7 +50,7 @@
 #     os.path.splitext(os.path.basename(source))[0], "Example Artist"
 # )
 # notification.start_foreground_service()
-#
+
 # print("Foreground service started...")
 #
 # i = 0
