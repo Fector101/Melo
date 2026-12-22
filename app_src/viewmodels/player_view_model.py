@@ -111,14 +111,7 @@ class PlayerViewModel(EventDispatcher):
         if index is None:
             return
         self._index = index
-        start_service()
-        bc_sender = BroadcastSender()
-        # bc_sender.send_broadcast("", {'source': '/stoe/a.mp3', "list_of_songs": ["a.mp3","b.mp3"]})
-        paths = [each_item.path for each_item in self._player_repo.current_playlist]
-        print(f"isinstance(value, list) {isinstance(paths, list)} and {all(isinstance(i, str) for i in paths)}")
-        bc_sender.send_broadcast("song_change", {"source": track.path, "list_of_songs":paths})
-
-        # self._load_current()
+        self._load_current()
 
     def toggle_play_pause(self):
         """Start or pause the playback."""

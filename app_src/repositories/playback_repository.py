@@ -19,8 +19,11 @@ import logging
 from kivy._version import __version__  # type: ignore
 
 from android_notify.config import on_android_platform
+from utils.service_tools.full_duplex import BroadcastSender
+
 logger = logging.getLogger("melo.playback")
 
+bc_sender = BroadcastSender()
 _MediaNotification = None
 
 def on_kivy_3():
@@ -345,17 +348,20 @@ class PlaybackRepository:
         if self._controller is not None:
             self._controller.loop = self._loop
 
-    def load(self, path):
+    def load(self, path, play_queue):
         """Load ``path`` and return whether it worked."""
-        if self._controller is None:
-            self._controller = KivySoundController()
-            self._controller.set_on_playing_state_change(self._sync_playing_state)
-            self._controller.set_on_track_end(self._handle_track_end)
-        return self._controller.load(path)
+        # if self._controller is None:
+        #     self._controller = KivySoundController()
+        #     self._controller.set_on_playing_state_change(self._sync_playing_state)
+        #     self._controller.set_on_track_end(self._handle_track_end)
+        # return self._controller.load(path)
+        _send_new_track_and_play_queue(path, play_queue)
+        return True
 
     def play(self):
         if self._controller is not None:
             self._controller.play()
+            # bc_sender.send_broadcast("state", {"value": "play"})
 
     def pause(self):
         if self._controller is not None:
@@ -417,3 +423,11 @@ class PlaybackRepository:
             callback()
         except Exception as error:
             logger.debug("track end callback failed: %s", error)
+
+
+
+def _send_new_track_and_play_queue(track_path, play_queue):
+    # bc_sender.send_broadcast("", {'source': '/stoe/a.mp3', "list_of_songs": ["a.mp3","b.mp3"]})
+    paths = [each_item.path for each_item in play_queue]
+    print(f"isinstance(value, list) {isinstance(paths, list)} and {all(isinstance(i, str) for i in paths)}")
+    bc_sender.send_broadcast("song_change", {"source": track_path, "list_of_songs":paths})
