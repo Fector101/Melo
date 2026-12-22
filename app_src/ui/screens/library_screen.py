@@ -1,5 +1,4 @@
 """The library screen: the list of tracks, the player and the scan button."""
-import time
 
 from kivy.properties import NumericProperty, StringProperty
 from kivy.uix.screenmanager import Screen
@@ -7,14 +6,52 @@ from kivy.uix.screenmanager import Screen
 from ui import load_kv, widgets  # noqa: F401  (importing registers the widgets)
 from ui.format import format_duration
 
-def start_service(instance=None, touch=None):
-    from android import mActivity
-    from jnius import autoclass
 
-    context = mActivity.getApplicationContext()
-    service_name = "Myplayer"
-    service = autoclass(context.getPackageName() + '.Service' + service_name.capitalize())
-    service.start(mActivity, "")
+from kivy.app import App
+from kivy.uix.button import Button
+
+from utils.service_tools.core_helper import start_service_in_thread
+
+
+def test():
+    """DEV: post a notification whose button calls back into Python.
+
+    p4a's BroadcastReceiver gives Java a raw pointer to its Python Callback;
+    Java does not hold a Python reference. A local receiver would be freed
+    when this function returns, and the next button tap would call into
+    recycled memory (jnius AttributeError, then a native crash). The app
+    owns the refs: it survives screen hot reloads, unlike module globals.
+    """
+
+    return
+    app = App.get_running_app()
+    if app is None or getattr(app, "_dev_notification_test_done", False):
+        return
+
+    from android.broadcast import BroadcastReceiver  # type: ignore
+    from android_notify import Notification
+    from android_notify.internal.permissions import has_notification_permission
+    from android_notify.config import get_package_name
+
+    package = get_package_name()
+    action = package + ".check_state"
+
+    n = Notification(title="Notification Test")
+    n.addButton(text="check", dynamic=True, action=action)
+    n.send()
+
+    def check_state(_context, _intent):
+        print("received")
+        n.updateTitle(str(has_notification_permission()))
+
+    br = BroadcastReceiver(check_state, actions=[action])
+    br.start()
+
+    # br -> br.listener (jnius Callback) -> check_state -> n; all alive as
+    # long as the app is. The done flag stops reloads from registering twice.
+    app._dev_notification_test = n
+    app._dev_notification_test_receiver = br
+    app._dev_notification_test_done = True
 
 class LibraryScreen(Screen):
     """The root widget of the app.
@@ -42,6 +79,11 @@ class LibraryScreen(Screen):
         self.__done_entrance_work = False
         self._entrance_work() # libaray screen load up is sync
         # Clock.schedule_once(self._entrance_work,0.1) hot reload
+        self.add_widget(Button(
+            text = 'do thing', on_press=lambda *_: test(),
+            size_hint = (None,None), size = [200,300]
+            )
+        )
         
     def _entrance_work(self, dt=None):
         if self.__done_entrance_work:
@@ -113,11 +155,11 @@ class LibraryScreen(Screen):
         """A row was tapped: play that track."""
         track = self.library.track_by_path(path)
         if track is not None:
-            t = time.time()
+            # t = time.time()
             # No threading notification - 0.8858668804168701
             # threading notification - 0.44440484046936035
             self.player.play_track(track)
-            print(f"time: {time.time()-t}")
+            # print(f"time: {time.time()-t}")
 
     def _on_current_track(self, _instance, track):
         """Highlight the row of the track that is playing."""
@@ -138,10 +180,9 @@ class LibraryScreen(Screen):
         """The scan button was tapped."""
         self.library.scan()
         # return
-        try:
-            start_service()
-        except Exception as e:
-            print(f"Failed to start service: {e}")
+        start_service_in_thread()
+
+
 
     def _on_status_text(self, _instance, value):
         self.status_text = value
