@@ -38,12 +38,12 @@ def handle_song_change_action(dict_data):
 
 
 def handle_state_action(dict_data):
-    value = dict_data["value"]
+    value = get_value_from_dict(dict_data,"value")
     print(f"handle_state_action: {value}")
 
 
 def handle_pos_action(dict_data):
-    value = dict_data["value"]
+    value = get_value_from_dict(dict_data,"value")
     print(f"handle_pos_action: {value}")
 
 
