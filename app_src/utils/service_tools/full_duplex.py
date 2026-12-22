@@ -102,6 +102,14 @@ class BroadcastReceiverCustom:
         self.br=None
 
 
+
+def get_value_from_dict(dict_data, key):
+    if key in dict_data:
+        return dict_data[key]
+    else:
+        print(f"'{key}' not found in dictionary, available keys: {dict_data.keys()}")
+        return ""
+
 #
 #  ArrayList = _LazyJavaClass("ArrayList", "java.util.ArrayList")
 # manager = _get_shortcut_manager()

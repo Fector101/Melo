@@ -19,7 +19,7 @@ import logging
 from kivy._version import __version__  # type: ignore
 
 from android_notify.config import on_android_platform
-from utils.service_tools.full_duplex import BroadcastSender
+from utils.service_tools.full_duplex import BroadcastSender, BroadcastReceiverCustom, get_value_from_dict
 
 logger = logging.getLogger("melo.playback")
 
@@ -285,7 +285,7 @@ class KivySoundController:
             self._length = float(self._sound.length)
         return self._length
 
-
+pb = None
 class PlaybackRepository:
     """Owns the audio engine and the media notification.
 
@@ -293,7 +293,13 @@ class PlaybackRepository:
     Kivy ``Sound`` or the Android notification.
     """
 
+    _frm_service = None
+    pos_frm_service=0
+    length_frm_service=0
+    playing_state_frm_service=False
     def __init__(self):
+        global pb
+        pb = self
         self._controller = None
         self._notification = None
         self._loop = False
@@ -332,6 +338,8 @@ class PlaybackRepository:
     @property
     def state(self):
         """``'play'``, ``'pause'`` or ``'stop'``."""
+        if self._frm_service:
+            return self.playing_state_frm_service
         return self._controller.state if self._controller else "stop"
 
     @property
@@ -345,8 +353,8 @@ class PlaybackRepository:
     def set_loop(self, enabled):
         """Repeat the current track."""
         self._loop = bool(enabled)
-        if self._controller is not None:
-            self._controller.loop = self._loop
+        # if self._controller is not None:
+        #     self._controller.loop = self._loop
 
     def load(self, path, play_queue):
         """Load ``path`` and return whether it worked."""
@@ -355,28 +363,44 @@ class PlaybackRepository:
         #     self._controller.set_on_playing_state_change(self._sync_playing_state)
         #     self._controller.set_on_track_end(self._handle_track_end)
         # return self._controller.load(path)
+        self._controller=True
+        self._frm_service=True
         _send_new_track_and_play_queue(path, play_queue)
         return True
 
     def play(self):
-        if self._controller is not None:
+        # return
+        if self._frm_service:
+            bc_sender.send_broadcast("state", {"value": "play"})
+        elif self._controller is not None:
             self._controller.play()
-            # bc_sender.send_broadcast("state", {"value": "play"})
+
+        pass
 
     def pause(self):
-        if self._controller is not None:
+        if self._frm_service:
+            bc_sender.send_broadcast("state", {"value": "pause"})
+        elif self._controller is not None:
             self._controller.pause()
+        pass
 
     def seek(self, seconds):
+        return
         if self._controller is not None:
             self._controller.seek(seconds)
+        else:
+            logger.warning("Cannot seek without controller.")
 
     def get_position(self):
         """The playback position in seconds."""
+        if self._frm_service:
+            return self.pos_frm_service
         return self._controller.get_pos() if self._controller else 0.0
 
     def get_length(self):
         """The length of the loaded track in seconds (0 when unknown)."""
+        if self._frm_service:
+            return self.length_frm_service
         return self._controller.get_length() if self._controller else 0.0
 
     def stop(self):
@@ -414,20 +438,52 @@ class PlaybackRepository:
             self._notification = None
 
     # --- internals ----------------------------------------------------------
-    def _handle_track_end(self):
+    def _handle_track_end(self, source_from_fgs):
         """The engine finished a track: tell the view model about it."""
         callback = self._on_track_end
         if callback is None:
             return
         try:
-            callback()
+            callback(source_from_fgs=source_from_fgs)
         except Exception as error:
             logger.debug("track end callback failed: %s", error)
 
 
+def handle_display_current_song_action(dict_data):
+    source = get_value_from_dict(dict_data,"source")
+    print(f"handle_display_current_song_action: {source}")
+    if pb:
+        print("got in")
+        pb._handle_track_end(source_from_fgs = source)
+        # PlayerViewModel._on_track_end
+
+    pass
+
+def handle_display_current_playback_state_action(dict_data):
+    value = get_value_from_dict(dict_data,"value")
+    print(f"handle_display_current_playback_state_action: {value}")
+
+    pb.playing_state_frm_service = value == "play"
+    pb._sync_playing_state(value == "play")
+    pass
+
+def handle_display_current_playback_pos_action(dict_data):
+    length = get_value_from_dict(dict_data,"length")
+    pos = get_value_from_dict(dict_data,"pos")
+    if isinstance(pb,PlaybackRepository):
+        pb.length_frm_service=length
+        pb.pos_frm_service=pos
+        # print("psst")
+    # print(f"pos and length: {pos}, {length}")
 
 def _send_new_track_and_play_queue(track_path, play_queue):
     # bc_sender.send_broadcast("", {'source': '/stoe/a.mp3', "list_of_songs": ["a.mp3","b.mp3"]})
     paths = [each_item.path for each_item in play_queue]
     print(f"isinstance(value, list) {isinstance(paths, list)} and {all(isinstance(i, str) for i in paths)}")
     bc_sender.send_broadcast("song_change", {"source": track_path, "list_of_songs":paths})
+
+bc_receiver = BroadcastReceiverCustom()
+bc_receiver.attach_callback("display_current_song", handle_display_current_song_action)
+bc_receiver.attach_callback("display_current_playback_state", handle_display_current_playback_state_action)
+bc_receiver.attach_callback("display_current_playback_pos", handle_display_current_playback_pos_action)
+bc_receiver.start()

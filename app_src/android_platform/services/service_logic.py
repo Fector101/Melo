@@ -1,7 +1,7 @@
 import os, time
 import threading
 
-
+from kivy.clock import Clock
 from kivy.core.audio_output import SoundLoader  # type: ignore
 
 from android_notify.config import get_package_name, on_android_platform
@@ -15,7 +15,7 @@ if on_android_platform():
 else:
     from android_notify.internal.facade import MediaMetadataRetriever
 
-from utils.service_tools.full_duplex import BroadcastReceiverCustom
+from utils.service_tools.full_duplex import BroadcastReceiverCustom, get_value_from_dict, BroadcastSender
 
 package = get_package_name()
 
@@ -25,21 +25,13 @@ sound = None
 notification = None
 
 
-def get_value_from_dict(dict_data, key):
-    if key in dict_data:
-        return dict_data[key]
-    else:
-        print(f"'{key}' not found in dictionary, available keys: {dict_data.keys()}")
-        return ""
-
-
 def handle_song_change_action(dict_data):
     if not dict_data:
         print("Warning expected 'source:str' and 'list_of_songs:str[]'")
         return
 
     source = get_value_from_dict(dict_data, "source")
-    list_of_songs = get_value_from_dict(dict_data, "list_of_songs")
+    list_of_songs = get_value_from_dict(dict_data, "list_of_songs") or []
     print(f"""
     source: {source}
     list_of_songs: {len(list_of_songs)}
@@ -60,6 +52,7 @@ def handle_state_action(dict_data):
     else:
         print(f"Unknown state: {sound.state}")
 
+
 def handle_pos_action(dict_data):
     value = get_value_from_dict(dict_data,"value")
     print(f"handle_pos_action: {value}")
@@ -75,6 +68,7 @@ def handle_next_action(dict_data):
     print(f"handle_next_action: {dict_data}")
 
 
+bc_sender = BroadcastSender()
 bc_receiver = BroadcastReceiverCustom()
 bc_receiver.attach_callback("song_change", handle_song_change_action)
 bc_receiver.attach_callback("state", handle_state_action)
@@ -90,6 +84,7 @@ bc_receiver.start()
 
 def _end_of_sound(*args):
     global current_sound_index
+    print("_end_of_sound")
 
     next_index = current_sound_index + 1
     new_song_path = received_songs[next_index] if next_index < len(received_songs) else ""
@@ -99,6 +94,8 @@ def _end_of_sound(*args):
 
     current_sound_index = next_index
     play_song(source=new_song_path, list_of_songs=received_songs)
+    bc_sender.send_broadcast("display_current_song", {"source":new_song_path})
+
 
 
 def _play_prev_sound(*args):
@@ -112,6 +109,14 @@ def _play_prev_sound(*args):
 
     current_sound_index = prev_index
     play_song(source=new_song_path, list_of_songs=received_songs)
+    bc_sender.send_broadcast("display_current_song", {"source":new_song_path})
+
+
+def _play_state_changed(*args):
+    if notification:
+        notification.syncPlaybackState()
+    print(f"_play_state_changed: {sound.state}")
+    bc_sender.send_broadcast("display_current_playback_state", {"value": sound.state})
 
 
 def play_song(source:str, list_of_songs:list):
@@ -121,7 +126,10 @@ def play_song(source:str, list_of_songs:list):
         sound.stop()
 
     sound = SoundLoader.load(source)
-    sound.bind(on_eos=_end_of_sound)
+    sound.bind(
+        on_eos=_end_of_sound,
+        state = _play_state_changed
+    )
     sound.play()
 
     notification = MediaNotification(
@@ -134,12 +142,16 @@ def play_song(source:str, list_of_songs:list):
 
     current_sound_index = list_of_songs.index(source)
     received_songs = list_of_songs
+
+    Clock.schedule_interval(lambda dt: bc_sender.send_broadcast("display_current_playback_pos", {"length":sound.length, "pos": sound.get_pos()}), 1)
+
     print(f"current_sound_index: {current_sound_index}")
 
 
 def update_display_title_and_artist(title,artist):
     if notification:
         notification.setNowPlaying(title, artist)
+
 
 def thread_title_and_artist_retrieve(source, callback):
 
@@ -159,7 +171,6 @@ def thread_title_and_artist_retrieve(source, callback):
             title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
             artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST) or "Unknown Artist"
 
-            print(f"raw value: {title}")
             title = title or os.path.splitext(os.path.basename(source))[0]
 
         finally:
@@ -173,4 +184,6 @@ def thread_title_and_artist_retrieve(source, callback):
 
 foreground_service_alive = True
 while foreground_service_alive:
-    time.sleep(1)
+    deadline = time.monotonic() + 1
+    while time.monotonic() < deadline:
+        Clock.tick()
