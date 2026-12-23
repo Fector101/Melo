@@ -155,9 +155,10 @@ def update_display_title_and_artist(title,artist):
 
 def thread_title_and_artist_retrieve(source, callback):
 
+    source = str(source)
     def values_getter():
         retriever = None
-        title = os.path.splitext(os.path.basename(source))[0]
+        title = None
         artist = ""
         try:
             retriever = MediaMetadataRetriever()
@@ -168,18 +169,24 @@ def thread_title_and_artist_retrieve(source, callback):
             else:
                 retriever.setDataSource(source)
 
-            title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-            artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST) or "Unknown Artist"
+            # 7 and 2 works on all android vers using static value, tested and it seems faster
+            # MediaMetadataRetriever.METADATA_KEY_TITLE) == 7
+            # MediaMetadataRetriever.METADATA_KEY_ARTIST == 2
+            title = retriever.extractMetadata(7)
+            artist = retriever.extractMetadata(2) or "Unknown Artist"
 
-            title = title or os.path.splitext(os.path.basename(source))[0]
-
+            if not title:
+                if source.startswith("content://"):
+                    title = "Unknown Title"
+                else:
+                    title = os.path.splitext(os.path.basename(source))[0]
         finally:
             if retriever:
                 retriever.release()
 
         callback(title = title, artist = artist)
 
-    threading.Thread(target=values_getter).start()
+    threading.Thread(target=values_getter, daemon=True).start()
 
 
 foreground_service_alive = True
