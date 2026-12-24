@@ -27,7 +27,7 @@ from kivy.utils import platform
 # 0.07610249519348145
 from android_notify import logger as android_notify_logger
 from android_notify.config import on_pydroid_app
-    
+
 # 0.006603717803955078
 from utils.permissions import MeloPermissions
 from repositories.intent_repository import IntentRepository
@@ -37,13 +37,12 @@ from repositories.update_notification_repository import bind_update_intents, sch
 from ui import load_kv_files
 from ui.screens.manager import MeloScreenManager
 from ui.widgets.player_host import PlayerHost
+from utils.service_tools.core_helper import start_service_in_thread
 
 
 android_notify_logger.setLevel(logging.WARNING)
 logger = logging.getLogger("melo")
-
-if not logging.getLogger().handlers:
-    logging.basicConfig(level=logging.WARNING, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+logger.setLevel(logging.WARNING)
 
 
 if platform not in ("android", "ios"):
@@ -76,7 +75,7 @@ class MeloApp(App):
         # Avoiding black after splash screen so waiting a bit before scan.
         Clock.schedule_once(self.on_startup_clock_scheduler, 1)
         return root
-    
+
     def set_screen_manager_height(self, instance, height):
         self.screen_manager.size_hint_y = None
         self.screen_manager.height = Window.height - height
@@ -86,6 +85,7 @@ class MeloApp(App):
         # Bouncing the Clock so it doesn't interfere with UI generation,
         # I've tested this pattern on different Android versions and it works properly.
         self.on_intent()
+        start_service_in_thread() # 0.0024695396423339844
         Clock.schedule_once(self.screen_manager.setup_android_screens_inset, 0.3)
         Clock.schedule_once(self._start, 0.7)
         Clock.schedule_once(self._check_updates_later, 3)

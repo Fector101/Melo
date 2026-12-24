@@ -30,9 +30,11 @@ android.permissions = INTERNET, POST_NOTIFICATIONS, (name=android.permission.REA
 
 android.gradle_dependencies = androidx.core:core:1.12.0, androidx.work:work-runtime:2.9.0, io.github.fector101:android-notify-music-bridge:1.0.2
 android.enable_androidx = True
-android.add_resources = %(source.dir)s/android/res
-android.add_src = %(source.dir)s/android/src
-p4a.hook = %(source.dir)s/android/p4a/hook.py
+
+android.add_resources = %(source.dir)s/android_platform/res
+android.add_src = %(source.dir)s/android_platform/src
+
+p4a.hook = %(source.dir)s/android_platform/p4a/hook.py
 
 
 android.api = 36

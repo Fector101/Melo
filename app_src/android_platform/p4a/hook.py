@@ -7,7 +7,7 @@ import sys
 # p4a loads hook.py with importlib.util.spec_from_file_location(), which does not
 # put this directory on sys.path. Add it so the sibling module is importable.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import presplash_patch  # noqa: E402
+import presplash_patch, fgs_patch  # noqa: E402
 
 
 package = "io.github.fector101.melo"
@@ -60,14 +60,14 @@ def before_apk_build(toolchain):
 
 def after_apk_build(toolchain):
     """p4a calls this in the dist directory, before Gradle assembles the APK."""
-    print("\n\n------------------")
+    print("\n\n--------------------------")
     
     manifest_path = Path(toolchain._dist.dist_dir) / "src" / "main" / "AndroidManifest.xml"
     _inject_file_provider(manifest_path)
     _inject_network_xml_for_tests(manifest_path)
+    fgs_patch.patch_service_tag(toolchain)
     print(f"content: {manifest_path.read_text(encoding='utf-8')}")
-    
-    print("-----------------\n")
+    print("--------------------------\n")
 
 
 

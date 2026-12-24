@@ -6,6 +6,8 @@ from kivy.uix.screenmanager import Screen
 from ui import load_kv, widgets  # noqa: F401  (importing registers the widgets)
 from ui.format import format_duration
 
+from utils.service_tools.core_helper import start_service_in_thread
+
 
 
 class LibraryScreen(Screen):
@@ -125,6 +127,9 @@ class LibraryScreen(Screen):
     def _on_scan(self, *_):
         """The scan button was tapped."""
         self.library.scan()
+        # return
+        start_service_in_thread()
+
 
     def _on_status_text(self, _instance, value):
         self.status_text = value

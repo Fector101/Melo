@@ -1,0 +1,223 @@
+import os, time
+import threading
+
+from kivy.clock import Clock
+from kivy.core.audio_output import SoundLoader  # type: ignore
+
+from android_notify.config import get_package_name, on_android_platform
+from android_notify.media import MediaNotification
+from android_notify.config import get_python_activity_context
+from android_notify.internal.java_classes import Uri
+
+if on_android_platform():
+    from android_notify.internal.java_classes import _LazyJavaClass
+    MediaMetadataRetriever = _LazyJavaClass("MediaMetadataRetriever", 'android.media.MediaMetadataRetriever')
+else:
+    from android_notify.internal.facade import MediaMetadataRetriever
+
+from utils.service_tools.full_duplex import BroadcastReceiverCustom, get_value_from_dict, BroadcastSender
+
+package = get_package_name()
+
+current_sound_index = -1
+received_songs = []
+sound = None
+notification = None
+seek_interval = None
+
+
+def handle_song_change_action(dict_data):
+    if not dict_data:
+        print("Warning expected 'source:str' and 'list_of_songs:str[]'")
+        return
+
+    source = get_value_from_dict(dict_data, "source")
+    list_of_songs = get_value_from_dict(dict_data, "list_of_songs") or []
+    print(f"""
+    source: {source}
+    list_of_songs: {len(list_of_songs)}
+    """)
+    play_song(source, list_of_songs)
+
+
+def handle_state_action(dict_data):
+    value = get_value_from_dict(dict_data,"value")
+    print(f"handle_state_action: {value}")
+    if not sound:
+        print("No sound object")
+
+    if sound.state == "pause":
+        sound.resume()
+    elif sound.state == "play":
+        sound.pause()
+    else:
+        print(f"Unknown state: {sound.state}")
+
+
+def handle_pos_action(dict_data):
+    value = get_value_from_dict(dict_data,"value")
+    print(f"handle_pos_action: {value}")
+
+
+def handle_prev_action(dict_data):
+    # value = dict_data["value"]
+    _play_prev_sound()
+    print(f"handle_prev_action: {dict_data}")
+
+
+def handle_next_action(dict_data):
+    # value = dict_data["value"]
+    print(f"handle_next_action: {dict_data}")
+
+
+bc_sender = BroadcastSender()
+bc_receiver = BroadcastReceiverCustom()
+bc_receiver.attach_callback("song_change", handle_song_change_action)
+bc_receiver.attach_callback("state", handle_state_action)
+bc_receiver.attach_callback("pos", handle_pos_action)
+bc_receiver.attach_callback("prev", handle_prev_action)
+bc_receiver.attach_callback("next", handle_next_action)
+bc_receiver.start()
+
+
+# Make sure service lives for at least 5 mins
+# End service if not in play state for more than 4 hours
+
+
+def _end_of_sound(*args):
+    global current_sound_index
+    print("_end_of_sound")
+
+    next_index = current_sound_index + 1
+    new_song_path = received_songs[next_index] if next_index < len(received_songs) else ""
+    if not new_song_path:
+        print(f"No next song, {next_index < len(received_songs)}, {current_sound_index}")
+        return
+
+    current_sound_index = next_index
+    play_song(source=new_song_path, list_of_songs=received_songs)
+    bc_sender.send_broadcast("display_current_song", {"source":new_song_path})
+
+
+def _play_prev_sound(*args):
+    global current_sound_index
+
+    prev_index = current_sound_index - 1
+    new_song_path = received_songs[prev_index] if prev_index > -1 else ""
+    if not new_song_path:
+        print(f"No next song, {prev_index > 0}, {current_sound_index}")
+        return
+
+    current_sound_index = prev_index
+    play_song(source=new_song_path, list_of_songs=received_songs)
+    bc_sender.send_broadcast("display_current_song", {"source":new_song_path})
+
+
+def _play_state_changed(*args):
+    if notification:
+        notification.syncPlaybackState()
+    sound_state = sound.state
+    print(f"_play_state_changed: {sound_state}")
+    if sound_state == "play":
+        _start_seek_updates()
+    else:
+        _end_seek_updates()
+
+    bc_sender.send_broadcast("display_current_playback_state", {"value": sound_state})
+
+
+def _start_seek_updates():
+    global seek_interval, sound
+    _end_seek_updates()
+
+    bc_sender.send_broadcast(
+        "display_current_playback_pos",
+        {"length": sound.length, "pos": sound.get_pos()}
+    )
+    seek_interval = Clock.schedule_interval(
+        lambda dt: bc_sender.send_broadcast(
+            "display_current_playback_pos",
+            {"length": sound.length, "pos": sound.get_pos()}
+        ), 1)
+
+
+def _end_seek_updates():
+    global seek_interval
+    if seek_interval:
+        seek_interval.cancel()
+        seek_interval = None
+
+def play_song(source:str, list_of_songs:list):
+    global current_sound_index, received_songs, sound, notification, seek_interval
+
+    if sound is not None:
+        sound.stop()
+    _end_seek_updates()
+
+    sound = SoundLoader.load(source)
+    sound.bind(
+        on_eos=_end_of_sound,
+        state = _play_state_changed
+    )
+    sound.play()
+
+    notification = MediaNotification(
+        mediaController=sound,
+        on_next=_end_of_sound,
+        on_previous=_play_prev_sound
+    )
+    notification.start_foreground_service()
+    thread_title_and_artist_retrieve(source=source, callback=update_display_title_and_artist)
+
+    current_sound_index = list_of_songs.index(source)
+    received_songs = list_of_songs
+    _start_seek_updates()
+    print(f"current_sound_index: {current_sound_index}")
+
+
+def update_display_title_and_artist(title,artist):
+    if notification:
+        notification.setNowPlaying(title, artist)
+
+
+def thread_title_and_artist_retrieve(source, callback):
+
+    source = str(source)
+    def values_getter():
+        retriever = None
+        title = None
+        artist = ""
+        try:
+            retriever = MediaMetadataRetriever()
+
+            if str(source).startswith("content://"):
+                context = get_python_activity_context()
+                retriever.setDataSource(context, Uri.parse(source))
+            else:
+                retriever.setDataSource(source)
+
+            # 7 and 2 works on all android vers using static value, tested and it seems faster
+            # MediaMetadataRetriever.METADATA_KEY_TITLE) == 7
+            # MediaMetadataRetriever.METADATA_KEY_ARTIST == 2
+            title = retriever.extractMetadata(7)
+            artist = retriever.extractMetadata(2) or "Unknown Artist"
+
+            if not title:
+                if source.startswith("content://"):
+                    title = "Unknown Title"
+                else:
+                    title = os.path.splitext(os.path.basename(source))[0]
+        finally:
+            if retriever:
+                retriever.release()
+
+        callback(title = title, artist = artist)
+
+    threading.Thread(target=values_getter, daemon=True).start()
+
+
+foreground_service_alive = True
+while foreground_service_alive:
+    deadline = time.monotonic() + 1
+    while time.monotonic() < deadline:
+        Clock.tick()
