@@ -1,8 +1,10 @@
-
-from android.broadcast import BroadcastReceiver  # type: ignore
-
-from android_notify.config import get_package_name, get_python_activity_context
+from android_notify.config import get_package_name, get_python_activity_context, on_android_platform
 from android_notify.internal.java_classes import Intent, Bundle
+
+if on_android_platform():
+    from android.broadcast import BroadcastReceiver  # type: ignore
+else:
+    BroadcastReceiver = lambda action,callback: print(action,callback)
 
 
 package = get_package_name()
@@ -78,7 +80,7 @@ class BroadcastReceiverCustom:
             print(f"Unknown Route: {route!r}")
 
     def start(self):
-        if self.br:
+        if self.br or not on_android_platform():
             return
 
         # make actions array
