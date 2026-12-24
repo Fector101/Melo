@@ -23,6 +23,7 @@ current_sound_index = -1
 received_songs = []
 sound = None
 notification = None
+seek_interval = None
 
 
 def handle_song_change_action(dict_data):
@@ -97,7 +98,6 @@ def _end_of_sound(*args):
     bc_sender.send_broadcast("display_current_song", {"source":new_song_path})
 
 
-
 def _play_prev_sound(*args):
     global current_sound_index
 
@@ -115,15 +115,43 @@ def _play_prev_sound(*args):
 def _play_state_changed(*args):
     if notification:
         notification.syncPlaybackState()
-    print(f"_play_state_changed: {sound.state}")
-    bc_sender.send_broadcast("display_current_playback_state", {"value": sound.state})
+    sound_state = sound.state
+    print(f"_play_state_changed: {sound_state}")
+    if sound_state == "play":
+        _start_seek_updates()
+    else:
+        _end_seek_updates()
 
+    bc_sender.send_broadcast("display_current_playback_state", {"value": sound_state})
+
+
+def _start_seek_updates():
+    global seek_interval, sound
+    _end_seek_updates()
+
+    bc_sender.send_broadcast(
+        "display_current_playback_pos",
+        {"length": sound.length, "pos": sound.get_pos()}
+    )
+    seek_interval = Clock.schedule_interval(
+        lambda dt: bc_sender.send_broadcast(
+            "display_current_playback_pos",
+            {"length": sound.length, "pos": sound.get_pos()}
+        ), 1)
+
+
+def _end_seek_updates():
+    global seek_interval
+    if seek_interval:
+        seek_interval.cancel()
+        seek_interval = None
 
 def play_song(source:str, list_of_songs:list):
-    global current_sound_index, received_songs, sound, notification
+    global current_sound_index, received_songs, sound, notification, seek_interval
 
     if sound is not None:
         sound.stop()
+    _end_seek_updates()
 
     sound = SoundLoader.load(source)
     sound.bind(
@@ -142,9 +170,7 @@ def play_song(source:str, list_of_songs:list):
 
     current_sound_index = list_of_songs.index(source)
     received_songs = list_of_songs
-
-    Clock.schedule_interval(lambda dt: bc_sender.send_broadcast("display_current_playback_pos", {"length":sound.length, "pos": sound.get_pos()}), 1)
-
+    _start_seek_updates()
     print(f"current_sound_index: {current_sound_index}")
 
 

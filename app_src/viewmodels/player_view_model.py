@@ -136,28 +136,15 @@ class PlayerViewModel(EventDispatcher):
         self._last_pos = self._playback_repository.get_position()
         self._playback_repository.sync_notification()
 
-    def next_track(self,source_from_fgs=None):
+    def next_track(self):
         """Play the next track of the list."""
         tracks = self._player_repo.current_playlist
         if not tracks:
-            return False
-
-        if self._playback_repository._frm_service:
-            i = 0
-            for e in tracks:
-                if e.path == source_from_fgs:
-                    print(f'found track:{e}')
-                    self._index = i
-                    break
-                i += 1
-
+            return
         if self._index + 1 < len(tracks):
-            if self._playback_repository._frm_service:
-                self._refresh_for_current()
-                return True
-            else:
-                return self._load_current()
-        return False # didn't advance
+            self._index += 1
+            return self._load_current()
+        return False # did'nt advance
         # else: end of list; loop-one repeats the player's track itself.
 
     def previous_track(self):
@@ -325,6 +312,19 @@ class PlayerViewModel(EventDispatcher):
 
         if not self.is_seeking:
             self.position = min(pos, self.duration) if self.duration > 0 else pos
+    
+    def display_new_track_from_service(self, source_from_fgs):
+        tracks = self._player_repo.current_playlist
+        i = 0
+        for e in tracks:
+            if e.path == source_from_fgs:
+                print(f'found track:{e}')
+                self._index = i
+                break
+            i += 1
+    
+        self._refresh_for_current()
+        return True
 
     def _on_track_end(self, source_from_fgs, *args):
         """The engine stopped on its own: the track is over."""
@@ -337,7 +337,11 @@ class PlayerViewModel(EventDispatcher):
             self._restart_playing_song()
             return
         
-        advanced = self.next_track(source_from_fgs = source_from_fgs)
+        if self._playback_repository._frm_service:
+            advanced = self.display_new_track_from_service(source_from_fgs)
+        else:
+            advanced = self.next_track()
+
         if advanced:
             return
         
