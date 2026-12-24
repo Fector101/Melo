@@ -61,6 +61,7 @@ def handle_pos_action(dict_data):
 
 def handle_prev_action(dict_data):
     # value = dict_data["value"]
+    _play_prev_sound()
     print(f"handle_prev_action: {dict_data}")
 
 
@@ -102,7 +103,7 @@ def _play_prev_sound(*args):
     global current_sound_index
 
     prev_index = current_sound_index - 1
-    new_song_path = received_songs[prev_index] if prev_index > 0 else ""
+    new_song_path = received_songs[prev_index] if prev_index > -1 else ""
     if not new_song_path:
         print(f"No next song, {prev_index > 0}, {current_sound_index}")
         return
