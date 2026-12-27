@@ -19,6 +19,7 @@ from utils.service_tools.full_duplex import BroadcastReceiverCustom, get_value_f
 
 package = get_package_name()
 
+is_init=True
 current_sound_index = -1
 received_songs = []
 sound = None
@@ -116,7 +117,7 @@ def _play_prev_sound(*args):
 def _play_state_changed(*args):
     if notification:
         notification.syncPlaybackState()
-    sound_state = sound.state
+    sound_state = sound.state if sound else "stop"
     print(f"_play_state_changed: {sound_state}")
     if sound_state == "play":
         _start_seek_updates()
@@ -129,6 +130,8 @@ def _play_state_changed(*args):
 def _start_seek_updates():
     global seek_interval, sound
     _end_seek_updates()
+    if not sound:
+        return
 
     bc_sender.send_broadcast(
         "display_current_playback_pos",
@@ -147,14 +150,28 @@ def _end_seek_updates():
         seek_interval.cancel()
         seek_interval = None
 
+
+def _release_sound(player):
+    if player is None:
+        return
+    player.unbind(on_eos=_end_of_sound, state=_play_state_changed)
+    player.stop()
+    player.unload()
+
+
 def play_song(source:str, list_of_songs:list):
-    global current_sound_index, received_songs, sound, notification, seek_interval
+    global current_sound_index, received_songs, sound, notification, is_init
 
     if sound is not None:
-        sound.stop()
+        _release_sound(sound)
     _end_seek_updates()
 
     sound = SoundLoader.load(source)
+
+    if sound is None:
+        print(f"[melo] SoundLoader.load returned None for {source!r}")
+        return
+
     sound.bind(
         on_eos=_end_of_sound,
         state = _play_state_changed
@@ -166,7 +183,10 @@ def play_song(source:str, list_of_songs:list):
         on_next=_end_of_sound,
         on_previous=_play_prev_sound
     )
-    notification.start_foreground_service()
+    if is_init:
+        is_init = False
+        notification.start_foreground_service()
+
     thread_title_and_artist_retrieve(source=source, callback=update_display_title_and_artist)
 
     current_sound_index = list_of_songs.index(source)
