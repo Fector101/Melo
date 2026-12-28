@@ -1,8 +1,13 @@
 import os
+import logging
 import traceback
 os.environ["ANDROID_NOTIFY_NO_ANDROIDX"] = "1"
 
+from android_notify import logger as android_notify_logger
 from utils.service_tools.core_helper import get_formatted_now, make_sure_service_runs_for_at_least_5mins
+
+
+android_notify_logger.setLevel(logging.WARNING)
 
 print(f"[melo] Playback service started: {get_formatted_now()}")
 

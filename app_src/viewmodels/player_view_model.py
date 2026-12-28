@@ -100,6 +100,7 @@ class PlayerViewModel(EventDispatcher):
     # ------------------------------------------------------------------ #
     def play_track(self, track):
         """Play ``track`` - a row of the list was tapped."""
+        self.stop_ticking()
         index = self._index_of(track)
         if index is None and any(candidate.path == track.path
                                  for candidate in self._library_viewmodel.tracks):
@@ -311,7 +312,7 @@ class PlayerViewModel(EventDispatcher):
                 return
 
         if not self.is_seeking:
-            self.position = min(pos, self.duration) if self.duration > 0 else pos
+            self.position = pos
     
     def display_new_track_from_service(self, source_from_fgs):
         tracks = self._player_repo.current_playlist

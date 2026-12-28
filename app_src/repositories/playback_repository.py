@@ -363,6 +363,9 @@ class PlaybackRepository:
         #     self._controller.set_on_playing_state_change(self._sync_playing_state)
         #     self._controller.set_on_track_end(self._handle_track_end)
         # return self._controller.load(path)
+        self.pos_frm_service = 0
+        self.length_frm_service = 0
+        self.playing_state_frm_service = False
         self._controller=True
         self._frm_service=True
         _send_new_track_and_play_queue(path, play_queue)

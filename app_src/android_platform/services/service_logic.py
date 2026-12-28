@@ -81,8 +81,7 @@ bc_receiver.attach_callback("next", handle_next_action)
 bc_receiver.start()
 
 
-# Make sure service lives for at least 5 mins
-# End service if not in play state for more than 4 hours
+# TODO End service if not in play state for >= 4 hours
 
 
 def _end_of_sound(*args):
@@ -141,7 +140,7 @@ def _start_seek_updates():
         lambda dt: bc_sender.send_broadcast(
             "display_current_playback_pos",
             {"length": sound.length, "pos": sound.get_pos()}
-        ), 1)
+        ), 0.5)
 
 
 def _end_seek_updates():
@@ -162,11 +161,11 @@ def _release_sound(player):
 def play_song(source:str, list_of_songs:list):
     global current_sound_index, received_songs, sound, notification, is_init
 
+    _end_seek_updates()
     if sound is not None:
         _release_sound(sound)
-    _end_seek_updates()
 
-    sound = SoundLoader.load(source)
+    sound = SoundLoader.load(source, audio_output_provider="android")
 
     if sound is None:
         print(f"[melo] SoundLoader.load returned None for {source!r}")
