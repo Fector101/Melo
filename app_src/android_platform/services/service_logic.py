@@ -9,13 +9,16 @@ from android_notify.media import MediaNotification
 from android_notify.config import get_python_activity_context
 from android_notify.internal.java_classes import Uri
 
+
+from core.constants import TICK_INTERVAL, RESTART_AFTER
+from utils.service_tools.full_duplex import BroadcastReceiverCustom, get_value_from_dict, BroadcastSender
+
 if on_android_platform():
     from android_notify.internal.java_classes import _LazyJavaClass
     MediaMetadataRetriever = _LazyJavaClass("MediaMetadataRetriever", 'android.media.MediaMetadataRetriever')
 else:
     from android_notify.internal.facade import MediaMetadataRetriever
 
-from utils.service_tools.full_duplex import BroadcastReceiverCustom, get_value_from_dict, BroadcastSender
 
 package = get_package_name()
 
@@ -103,8 +106,37 @@ def _end_of_sound(*args):
     bc_sender.send_broadcast("display_current_song", {"source":new_song_path})
 
 
+
+def _restart_playing_song(resume=True):
+    """Restart the loaded track from 0, optionally resuming playback."""
+    if not sound:
+        return
+    sound.seek(0)
+    bc_sender.send_broadcast(
+        "display_current_playback_pos",
+        {"length": sound.length, "pos": 0}
+    )
+    if resume: # keeps the song paused state when user clicks prev btn
+        sound.play()
+    notification.syncPlaybackState()
+
+
+def _should_prev_button_only_restart_playing_song() -> bool:
+    """Helper to check if when previous btn is clicked, should player go to previous song or restart current song"""
+    # If we're >3s into the current track, restart it instead.
+    if not sound:
+        print("sound object is None can't get pos")
+        return False
+    return sound.get_pos() > RESTART_AFTER
+
 def _play_prev_sound(*args):
     global current_sound_index
+    _end_seek_updates()
+
+    if _should_prev_button_only_restart_playing_song():
+        _restart_playing_song(resume=sound.state == "play")
+        _start_seek_updates()
+        return
 
     prev_index = current_sound_index - 1
     new_song_path = received_songs[prev_index] if prev_index > -1 else ""
@@ -144,7 +176,7 @@ def _start_seek_updates():
         lambda dt: bc_sender.send_broadcast(
             "display_current_playback_pos",
             {"length": sound.length, "pos": sound.get_pos()}
-        ), 0.5)
+        ), TICK_INTERVAL)
 
 
 def _end_seek_updates():

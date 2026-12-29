@@ -321,6 +321,8 @@ class PlaybackRepository:
 
     def set_transport_callbacks(self, on_next=None, on_previous=None):
         """The callbacks the notification's next/previous buttons use."""
+        if self._frm_service:
+            return
         self._on_next = on_next
         self._on_previous = on_previous
 
@@ -389,6 +391,7 @@ class PlaybackRepository:
 
     def seek(self, seconds):
         if self._frm_service:
+            self.pos_frm_service = seconds
             bc_sender.send_broadcast("pos", {"value": seconds})
             return
         if self._controller is not None:
@@ -415,7 +418,7 @@ class PlaybackRepository:
     # --- notification -------------------------------------------------------
     def set_now_playing(self, title, artist):
         """Show ``title``/``artist`` in the media notification."""
-        if self._controller is None:
+        if self._frm_service or self._controller is None:
             return
         
         self._notification = _media_notification()(

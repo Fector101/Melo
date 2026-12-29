@@ -13,13 +13,9 @@ from kivy.clock import Clock, mainthread
 from kivy.event import EventDispatcher
 from kivy.properties import BooleanProperty, NumericProperty, ObjectProperty, StringProperty
 
-from utils.service_tools.core_helper import start_service
-from utils.service_tools.full_duplex import BroadcastSender
-
+from core.constants import TICK_INTERVAL, RESTART_AFTER
 logger = logging.getLogger("melo.player")
 
-TICK_INTERVAL = 0.25  # seconds between two progress updates
-RESTART_AFTER = 3.0  # "previous" restarts the track after this many seconds
 
 
 class PlayerViewModel(EventDispatcher):
@@ -77,7 +73,6 @@ class PlayerViewModel(EventDispatcher):
         self._library_viewmodel.bind(tracks=self._on_tracks_changed)
 
         self._playback_repository.set_on_track_end(self._on_track_end)
-
         self._update_transport_callbacks()
         self._playback_repository.set_on_playing_state_change(self._set_playing_state)
 
@@ -139,6 +134,7 @@ class PlayerViewModel(EventDispatcher):
 
     def next_track(self):
         """Play the next track of the list."""
+        self.stop_ticking()
         tracks = self._player_repo.current_playlist
         if not tracks:
             return
@@ -150,16 +146,17 @@ class PlayerViewModel(EventDispatcher):
 
     def previous_track(self):
         """Play the previous track - or restart the current one."""
+        self.stop_ticking()
         tracks = self._player_repo.current_playlist
         if not tracks:
             return
-        # if _should_prev_button_only_restart_playing_song(self._playback_repository):
-        #     self._restart_playing_song(resume=self._playback_repository.is_playing)
-        #     return
+        if _should_prev_button_only_restart_playing_song(self._playback_repository):
+            self._restart_playing_song(resume=self._playback_repository.is_playing)
+            self.start_ticking()
+            return
         if self._index > 0:
             self._index -= 1
-            bc_sender = BroadcastSender()
-            bc_sender.send_broadcast("prev", {})
+            self._load_current()
 
     def toggle_loop(self):
         """Repeat the current track."""
@@ -223,8 +220,8 @@ class PlayerViewModel(EventDispatcher):
         if not self._playback_repository._frm_service:
             self._playback_repository.play()
         self._refresh_for_current()
-        # self._update_transport_callbacks() # for _publish_now_playing notification update
-        # self._publish_now_playing()
+        self._update_transport_callbacks() # for _publish_now_playing notification update
+        self._publish_now_playing()
         return True
 
     def _publish_now_playing(self):
@@ -240,7 +237,6 @@ class PlayerViewModel(EventDispatcher):
         track = self._current()
         if track is None:
             return
-        print("_refresh_for_current")
         self.current_track = track  # -> the title, artist and cover
         self.duration = track.duration_seconds
         self.playlist_query = self._player_repo.playlist_query or ""
@@ -395,4 +391,4 @@ class PlayerViewModel(EventDispatcher):
 def _should_prev_button_only_restart_playing_song(_playback_repository):
     """Helper to check if when previous btn is clicked, should player go to previous song or restart current song"""
     # If we're >3s into the current track, restart it instead.
-    return _playback_repository.has_controller and _playback_repository.get_position() > RESTART_AFTER
+    return (_playback_repository._frm_service or _playback_repository.has_controller) and _playback_repository.get_position() > RESTART_AFTER
