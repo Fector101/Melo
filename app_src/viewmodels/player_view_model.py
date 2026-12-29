@@ -112,15 +112,13 @@ class PlayerViewModel(EventDispatcher):
 
     def toggle_play_pause(self):
         """Start or pause the playback."""
-        # if not self._playback_repository.has_controller:
-        #     # Nothing loaded yet - play the first track if we have any.
-        #     tracks = self._player_repo.current_playlist
-        #     if tracks and self._index < 0:
-        #         self._index = 0
-        #         track = self._current()
-        #         self._send_new_track_and_play_queue(track, tracks)
-        #         # self._load_current()
-        #     return
+        if not self._playback_repository.has_controller and not self._playback_repository._frm_service:
+            # Nothing loaded yet - play the first track if we have any.
+            tracks = self._player_repo.current_playlist
+            if tracks and self._index < 0:
+                self._index = 0
+                self._load_current()
+            return
         if self._playback_repository.is_playing:
             self._playback_repository.pause()
             self.stop_ticking()
