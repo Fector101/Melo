@@ -324,11 +324,9 @@ class PlayerViewModel(EventDispatcher):
     def _on_track_end(self, source_from_fgs, *args):
         """The engine stopped on its own: the track is over."""
         logger.info("track end callback from native eos")
-        print("PlayerViewModel._handle_track_end")
-
         self.start_ticking()
         
-        if self.loop_enabled:
+        if not self._playback_repository._frm_service and self.loop_enabled:
             self._restart_playing_song()
             return
         

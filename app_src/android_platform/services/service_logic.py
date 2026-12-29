@@ -28,6 +28,7 @@ received_songs = []
 sound = None
 notification = None
 seek_interval = None
+looping=False
 
 
 def handle_song_change_action(dict_data):
@@ -67,15 +68,13 @@ def handle_pos_action(dict_data):
         notification.syncPlaybackState()
 
 
-def handle_prev_action(dict_data):
-    # value = dict_data["value"]
-    _play_prev_sound()
-    print(f"handle_prev_action: {dict_data}")
-
-
-def handle_next_action(dict_data):
-    # value = dict_data["value"]
-    print(f"handle_next_action: {dict_data}")
+def handle_loop_action(dict_data):
+    global looping
+    value = dict_data["value"]
+    print(f"handle_loop_action: {dict_data}, value: {value}")
+    if not sound:
+        return
+    looping = value
 
 
 bc_sender = BroadcastSender()
@@ -83,17 +82,22 @@ bc_receiver = BroadcastReceiverCustom()
 bc_receiver.attach_callback("song_change", handle_song_change_action)
 bc_receiver.attach_callback("state", handle_state_action)
 bc_receiver.attach_callback("pos", handle_pos_action)
-bc_receiver.attach_callback("prev", handle_prev_action)
-bc_receiver.attach_callback("next", handle_next_action)
+bc_receiver.attach_callback("loop", handle_loop_action)
+
 bc_receiver.start()
 
 
 # TODO End service if not in play state for >= 4 hours
 
 
-def _end_of_sound(*args):
+def _end_of_sound(_sound=None, *args):
     global current_sound_index
-    print("_end_of_sound")
+    # print(f"_end_of_sound, sound:{_sound}")
+
+    if _sound and looping:
+        # _end_of_sound has two callers kivy sound and notification when there is a _sound object, it means it's being called by kivy
+        _restart_playing_song()
+        return
 
     next_index = current_sound_index + 1
     new_song_path = received_songs[next_index] if next_index < len(received_songs) else ""
@@ -106,14 +110,12 @@ def _end_of_sound(*args):
     bc_sender.send_broadcast("display_current_song", {"source":new_song_path})
 
 
-
 def _restart_playing_song(resume=True):
     """Restart the loaded track from 0, optionally resuming playback."""
     if not sound:
         return
     sound.seek(0)
-    bc_sender.send_broadcast(
-        "display_current_playback_pos",
+    bc_sender.send_broadcast("display_current_playback_pos",
         {"length": sound.length, "pos": 0}
     )
     if resume: # keeps the song paused state when user clicks prev btn
@@ -128,6 +130,7 @@ def _should_prev_button_only_restart_playing_song() -> bool:
         print("sound object is None can't get pos")
         return False
     return sound.get_pos() > RESTART_AFTER
+
 
 def _play_prev_sound(*args):
     global current_sound_index
@@ -168,8 +171,7 @@ def _start_seek_updates():
     if not sound:
         return
 
-    bc_sender.send_broadcast(
-        "display_current_playback_pos",
+    bc_sender.send_broadcast("display_current_playback_pos",
         {"length": sound.length, "pos": sound.get_pos()}
     )
     seek_interval = Clock.schedule_interval(

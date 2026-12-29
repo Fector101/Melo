@@ -355,6 +355,7 @@ class PlaybackRepository:
     def set_loop(self, enabled):
         """Repeat the current track."""
         self._loop = bool(enabled)
+        bc_sender.send_broadcast("loop", {"value": self._loop})
         # if self._controller is not None:
         #     self._controller.loop = self._loop
 
@@ -485,7 +486,7 @@ def handle_display_current_playback_pos_action(dict_data):
     # print(f"pos and length: {pos}, {length}")
 
 def _send_new_track_and_play_queue(track_path, play_queue):
-    # bc_sender.send_broadcast("", {'source': '/stoe/a.mp3', "list_of_songs": ["a.mp3","b.mp3"]})
+    # bc_sender.send_broadcast("song_change", {'source': '/stoe/a.mp3', "list_of_songs": ["a.mp3","b.mp3"]})
     paths = [each_item.path for each_item in play_queue]
     print(f"isinstance(value, list) {isinstance(paths, list)} and {all(isinstance(i, str) for i in paths)}")
     bc_sender.send_broadcast("song_change", {"source": track_path, "list_of_songs":paths})
