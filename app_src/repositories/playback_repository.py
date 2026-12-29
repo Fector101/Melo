@@ -388,7 +388,9 @@ class PlaybackRepository:
         pass
 
     def seek(self, seconds):
-        return
+        if self._frm_service:
+            bc_sender.send_broadcast("pos", {"value": seconds})
+            return
         if self._controller is not None:
             self._controller.seek(seconds)
         else:

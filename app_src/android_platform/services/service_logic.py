@@ -58,6 +58,10 @@ def handle_state_action(dict_data):
 def handle_pos_action(dict_data):
     value = get_value_from_dict(dict_data,"value")
     print(f"handle_pos_action: {value}")
+    if sound:
+        sound.seek(value)
+    if notification:
+        notification.syncPlaybackState()
 
 
 def handle_prev_action(dict_data):

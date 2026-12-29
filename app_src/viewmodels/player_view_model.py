@@ -175,11 +175,9 @@ class PlayerViewModel(EventDispatcher):
         self._pending_seek = target
         self._last_pos = target
         self._safe_set_position(target)# self.position = target
-        bc_sender = BroadcastSender()
-        bc_sender.send_broadcast("pos", {"value": seconds})
-        # self._playback_repository.seek(target)
+        self._playback_repository.seek(target)
         logger.info("seek %.1fs", target)
-        # self._playback_repository.sync_notification()
+        self._playback_repository.sync_notification()
 
     def set_seeking(self, seeking):
         """Called while the user drags the seek bar."""
