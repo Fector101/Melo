@@ -20,7 +20,7 @@ def start_service():
         from jnius import autoclass
 
         context = mActivity.getApplicationContext()
-        service_name = "Myplayer"
+        service_name = "Meloplayer"
         service = autoclass(context.getPackageName() + '.Service' + service_name.capitalize())
         service.start(mActivity, "")
     except Exception as e:
@@ -65,7 +65,7 @@ def __load_thread_class(class_name):
     return class_loader.loadClass(class_name)
 
 
-def start_service_in_thread(service_name= "Myplayer"):
+def start_service_in_thread(service_name= "Meloplayer"):
     def thread_safer_service_starter():
         try:
             mActivity = get_mActivity()
@@ -94,7 +94,7 @@ def __get_static_method(service, method_name, argc):
             _method_cache[key] = method
             return method
     raise Exception(
-        "No static method {0} with {1} arguments on {2}".format(method_name, argc, "Myplayer"))
+        "No static method {0} with {1} arguments on {2}".format(method_name, argc, "Meloplayer"))
 
 
 def __ensure_method_invoke():

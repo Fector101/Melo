@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 package = "io.github.fector101.melo"
-FOREGROUND_SERVICE_NAME = f"{package}.ServiceMyplayer"
+FOREGROUND_SERVICE_NAME = f"{package}.ServiceMeloplayer"
 
 
 def _inject_stop_with_task(manifest_path):

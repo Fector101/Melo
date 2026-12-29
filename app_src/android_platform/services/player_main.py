@@ -21,7 +21,7 @@ except Exception as fatal_error_running_service_logic:
 
 
 # Avoiding
-# D ProcessStarter: proc frequent died! proc = io.github.fector101.melo:service_Myplayer callerPkg = io.github.fector101.melo
-# W ActivityManager: Unable to launch app io.github.fector101.melo/11000 for service Intent { cmp=io.github.fector101.melo/.ServiceMyplayer }: process is bad
+# D ProcessStarter: proc frequent died! proc = io.github.fector101.melo:service_Meloplayer callerPkg = io.github.fector101.melo
+# W ActivityManager: Unable to launch app io.github.fector101.melo/11000 for service Intent { cmp=io.github.fector101.melo/.ServiceMeloplayer }: process is bad
 make_sure_service_runs_for_at_least_5mins()
 print(f"[melo] Playback service ended: {get_formatted_now()}")
