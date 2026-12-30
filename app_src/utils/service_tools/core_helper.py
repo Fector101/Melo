@@ -126,12 +126,14 @@ class ServiceHelper:
     _instance = None
     status = 'idle'
     service_name= "Meloplayer"
+    bc_receiver=None
 
     def __new__(cls):
         if cls._instance is None:
             print('Creating new instance')
-            bc_receiver = BroadcastReceiverCustom()
-            bc_receiver.attach_callback("service_state", cls.handle_service_state_action)
+            cls.bc_receiver = BroadcastReceiverCustom()
+            cls.bc_receiver.attach_callback("service_state", cls.handle_service_state_action)
+            cls.bc_receiver.start()
             cls._instance = super().__new__(cls)
         else:
             print("Already initialized")
