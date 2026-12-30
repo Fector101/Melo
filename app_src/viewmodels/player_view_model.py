@@ -7,6 +7,7 @@ engine's ``on_stop`` callback (see ``KivySoundController``), not the ticker.
 
 import logging
 import threading
+from sys import path
 
 from kivy.clock import Clock, mainthread
 
@@ -130,7 +131,7 @@ class PlayerViewModel(EventDispatcher):
         self._last_pos = self._playback_repository.get_position()
         self._playback_repository.sync_notification()
 
-    def next_track(self):
+    def next_track(self, callback = None):
         """Play the next track of the list."""
         self.stop_ticking()
         tracks = self._player_repo.current_playlist
@@ -138,8 +139,11 @@ class PlayerViewModel(EventDispatcher):
             return
         if self._index + 1 < len(tracks):
             self._index += 1
-            return self._load_current()
-        return False # did'nt advance
+            # return self._load_current()
+            self._load_current(callback=callback)
+            return
+        if callback:
+            callback(False) # didn't advance
         # else: end of list; loop-one repeats the player's track itself.
 
     def previous_track(self):
@@ -203,24 +207,36 @@ class PlayerViewModel(EventDispatcher):
                 return index
         return None
 
-    def _load_current(self):
+    def _load_current(self, callback=None):
         """Load the current track into the engine and start it."""
         track = self._current()
         if track is None:
-            return False
-        if not self._playback_repository.load(track.path, self._player_repo.current_playlist):
-            logger.error("failed to load track: %s", track.path)
-            self._library_viewmodel.set_status(f"Failed to load: {track.display_title}")
-            return False
-        self._playback_repository.set_loop(self.loop_enabled)
-        logger.info("now playing: %s (%s)", track.display_title, track.path)
-        self.start_ticking()
-        if not self._playback_repository._frm_service:
-            self._playback_repository.play()
-        self._refresh_for_current()
-        self._update_transport_callbacks() # for _publish_now_playing notification update
-        self._publish_now_playing()
-        return True
+            if callback:
+                callback(False)
+
+        def _load_current_internal(success):
+            if success:
+                self._playback_repository.set_loop(self.loop_enabled)
+                logger.info("now playing: %s (%s)", track.display_title, track.path)
+                self.start_ticking()
+                if not self._playback_repository._frm_service:
+                    self._playback_repository.play()
+                self._refresh_for_current()
+                self._update_transport_callbacks() # for _publish_now_playing notification update
+                self._publish_now_playing()
+                if callback:
+                    callback(success)
+            else:
+                logger.error("failed to load track: %s", track.path)
+                self._library_viewmodel.set_status(f"Failed to load: {track.display_title}")
+                if callback:
+                    callback(success)
+
+        self._playback_repository.load(
+            path=track.path,
+            play_queue=self._player_repo.current_playlist,
+            callback=_load_current_internal
+        )
 
     def _publish_now_playing(self):
         """Show the current track in the media notification."""
@@ -327,20 +343,21 @@ class PlayerViewModel(EventDispatcher):
         if not self._playback_repository._frm_service and self.loop_enabled:
             self._restart_playing_song()
             return
-        
-        if self._playback_repository._frm_service:
-            advanced = self.display_new_track_from_service(source_from_fgs)
-        else:
-            advanced = self.next_track()
 
-        if advanced:
-            return
-        
-        # end of the playlist
-        self._playback_repository.seek(0)
-        self._playback_repository.pause()
-        self._reset_seek_ui()
-        self._playback_repository.sync_notification()
+        def end_of_track_internal(advanced_):
+            if advanced_:
+                return
+            else:
+                # end of the playlist
+                self._playback_repository.seek(0)
+                self._playback_repository.pause()
+                self._reset_seek_ui()
+                self._playback_repository.sync_notification()
+
+        if self._playback_repository._frm_service:
+            self.display_new_track_from_service(source_from_fgs)
+        else:
+            self.next_track(callback=end_of_track_internal)
 
     @mainthread
     def _reset_seek_ui(self):

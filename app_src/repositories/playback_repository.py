@@ -364,35 +364,37 @@ class PlaybackRepository:
         # if self._controller is not None:
         #     self._controller.loop = self._loop
 
-    def load(self, path, play_queue):
+    def _load_song_in_service(self, path, play_queue):
+        self.pos_frm_service = 0
+        self.length_frm_service = 0
+        self.playing_state_frm_service = False
+        self._controller = True
+        self._frm_service = True
+        _send_new_track_and_play_queue(path, play_queue)
+
+    def load(self, path, play_queue, callback):
         """Load ``path`` and return whether it worked."""
         print(f"ServiceHelper.status: {ServiceHelper.status}")
+
+        def run_load_song_and_vm_callback(status):
+            self._load_song_in_service(path, play_queue)
+            if callback:
+                callback(status)
+
         if ServiceHelper.status == "starting":
             print("still initializing service, showing spinner and polling for \"running\" status")
             show_spinner()
-            set_off_polling_thread_to_wait_for_service_to_enter_running_state()
-            # while self.polling_:
-            #     time.sleep(1)
-            #     if ServiceHelper.status == "running":
-            #         polling_ = False
-            # remove_spinner()
+            set_off_polling_thread_to_wait_for_service_to_enter_running_state(callback=run_load_song_and_vm_callback)
             return
-
-
         elif ServiceHelper.status == "running":
-            self.pos_frm_service = 0
-            self.length_frm_service = 0
-            self.playing_state_frm_service = False
-            self._controller=True
-            self._frm_service=True
-            _send_new_track_and_play_queue(path, play_queue)
-            return True
+            run_load_song_and_vm_callback(True)
+            return
 
         if self._controller is None:
             self._controller = KivySoundController()
             self._controller.set_on_playing_state_change(self._sync_playing_state)
             self._controller.set_on_track_end(self._handle_track_end)
-        return self._controller.load(path)
+        callback(self._controller.load(path))
 
     def play(self):
         # return

@@ -7,7 +7,7 @@ from functools import lru_cache
 
 import jnius.jnius
 
-from android_notify.config import get_package_name #, on_android_platform, app_storage_path
+from android_notify.config import get_package_name, on_android_platform, app_storage_path
 
 from utils.service_tools.full_duplex import BroadcastReceiverCustom, get_value_from_dict
 
@@ -158,7 +158,7 @@ class ServiceHelper:
         cls.status = value
 
 
-def set_off_polling_thread_to_wait_for_service_to_enter_running_state():
+def set_off_polling_thread_to_wait_for_service_to_enter_running_state(callback):
     from ui.widgets.spinner import remove_spinner
     def waiting_for_service_to_enter_running_state():
         polling_ = True
@@ -167,6 +167,9 @@ def set_off_polling_thread_to_wait_for_service_to_enter_running_state():
             if ServiceHelper.status == "running":
                 polling_ = False
         remove_spinner()
+        callback(True)
+        # callback(True) it's never going to be false,
+        # I'm simply waiting for the python environment in the service to be done setting up
 
     threading.Thread(target=waiting_for_service_to_enter_running_state).start()
 
