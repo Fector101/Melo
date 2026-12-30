@@ -273,6 +273,7 @@ def thread_title_and_artist_retrieve(source, callback):
     threading.Thread(target=values_getter, daemon=True).start()
 
 
+bc_sender.send_broadcast("service_state",{"value":"running"})
 foreground_service_alive = True
 while foreground_service_alive:
     deadline = time.monotonic() + 1

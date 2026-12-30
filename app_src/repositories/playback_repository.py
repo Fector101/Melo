@@ -19,6 +19,8 @@ import logging
 from kivy._version import __version__  # type: ignore
 
 from android_notify.config import on_android_platform
+from utils.service_tools.core_helper import ServiceHelper, set_off_polling_thread_to_wait_for_service_to_enter_running_state
+from ui.widgets.spinner import show_spinner
 from utils.service_tools.full_duplex import BroadcastSender, BroadcastReceiverCustom, get_value_from_dict
 
 logger = logging.getLogger("melo.playback")
@@ -285,6 +287,9 @@ class KivySoundController:
             self._length = float(self._sound.length)
         return self._length
 
+
+from ui.widgets.spinner import remove_spinner, show_spinner
+
 pb = None
 class PlaybackRepository:
     """Owns the audio engine and the media notification.
@@ -361,18 +366,33 @@ class PlaybackRepository:
 
     def load(self, path, play_queue):
         """Load ``path`` and return whether it worked."""
-        # if self._controller is None:
-        #     self._controller = KivySoundController()
-        #     self._controller.set_on_playing_state_change(self._sync_playing_state)
-        #     self._controller.set_on_track_end(self._handle_track_end)
-        # return self._controller.load(path)
-        self.pos_frm_service = 0
-        self.length_frm_service = 0
-        self.playing_state_frm_service = False
-        self._controller=True
-        self._frm_service=True
-        _send_new_track_and_play_queue(path, play_queue)
-        return True
+        print(f"ServiceHelper.status: {ServiceHelper.status}")
+        if ServiceHelper.status == "starting":
+            print("still initializing service, showing spinner and polling for \"running\" status")
+            show_spinner()
+            set_off_polling_thread_to_wait_for_service_to_enter_running_state()
+            # while self.polling_:
+            #     time.sleep(1)
+            #     if ServiceHelper.status == "running":
+            #         polling_ = False
+            # remove_spinner()
+            return
+
+
+        elif ServiceHelper.status == "running":
+            self.pos_frm_service = 0
+            self.length_frm_service = 0
+            self.playing_state_frm_service = False
+            self._controller=True
+            self._frm_service=True
+            _send_new_track_and_play_queue(path, play_queue)
+            return True
+
+        if self._controller is None:
+            self._controller = KivySoundController()
+            self._controller.set_on_playing_state_change(self._sync_playing_state)
+            self._controller.set_on_track_end(self._handle_track_end)
+        return self._controller.load(path)
 
     def play(self):
         # return

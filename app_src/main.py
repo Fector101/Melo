@@ -37,12 +37,11 @@ from repositories.update_notification_repository import bind_update_intents, sch
 from ui import load_kv_files
 from ui.screens.manager import MeloScreenManager
 from ui.widgets.player_host import PlayerHost
-from utils.service_tools.core_helper import start_service_in_thread
-
+from utils.service_tools.core_helper import start_service_in_thread, ServiceHelper
 
 android_notify_logger.setLevel(logging.WARNING)
 logger = logging.getLogger("melo")
-logger.setLevel(logging.WARNING)
+logger.setLevel(logging.DEBUG)
 
 
 if platform not in ("android", "ios"):
@@ -56,25 +55,26 @@ class MeloApp(App):
         super().__init__(**kwargs)
         self.screen_manager = None
         self.player_host = None
+        self.ui_root = None
         self._update_check_in_flight = False
 
     def build(self):
         load_kv_files()
 
-        root = FloatLayout()
+        self.ui_root = FloatLayout()
         self.screen_manager = MeloScreenManager()
-        root.add_widget(self.screen_manager)
+        self.ui_root.add_widget(self.screen_manager)
         self.screen_manager.current = "library"
 
         # One player bar for the whole app. It sits above the screens, so
         # library -> search never creates a second Player widget.
         self.player_host = PlayerHost(self.screen_manager.player_view_model, manager=self.screen_manager)
         self.player_host.player.bind(height = self.set_screen_manager_height)
-        root.add_widget(self.player_host)
+        self.ui_root.add_widget(self.player_host)
 
         # Avoiding black after splash screen so waiting a bit before scan.
         Clock.schedule_once(self.on_startup_clock_scheduler, 1)
-        return root
+        return self.ui_root
 
     def set_screen_manager_height(self, instance, height):
         self.screen_manager.size_hint_y = None
@@ -85,11 +85,17 @@ class MeloApp(App):
         # Bouncing the Clock so it doesn't interfere with UI generation,
         # I've tested this pattern on different Android versions and it works properly.
         self.on_intent()
-        start_service_in_thread() # 0.0024695396423339844
+        print(ServiceHelper.status)
+        if ServiceHelper.status == "running":
+            # tell player bar to update
+            print("TODO: tell player bar to update")
+            pass
+        elif ServiceHelper.status == "idle":
+            ServiceHelper.start_via_thread() # 0.0024695396423339844
+
         Clock.schedule_once(self.screen_manager.setup_android_screens_inset, 0.3)
         Clock.schedule_once(self._start, 0.7)
         Clock.schedule_once(self._check_updates_later, 3)
-
     @mainthread
     def _start(self, _dt):
         logger.info("starting: permission requests")
