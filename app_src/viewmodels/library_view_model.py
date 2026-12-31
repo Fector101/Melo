@@ -134,12 +134,15 @@ class LibraryViewModel(EventDispatcher):
                                 "Android 10+ without All Files Access, or no "
                                 "audio found")
             return
-        if self.scan_callback:
-            self.scan_callback() # check_if_service_survived_app_restart_then_update_ui
-
+   
         self.status_text = f"{len(tracks)} songs added"
         if len(self.player_repo.current_playlist) == 0:
             self.player_repo.current_playlist = self.tracks
+
+        if self.scan_callback:
+            self.scan_callback() # check_if_service_survived_app_restart_then_update_ui
+            # (and or) enable play btn if self.player_repo.current_playlist > 0
+        
         self.load_artwork(tracks)
 
     # ------------------------------------------------------------------ #

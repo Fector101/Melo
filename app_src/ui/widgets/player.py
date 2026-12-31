@@ -20,3 +20,4 @@ class Player(BoxLayout):
     total = NumericProperty(0)
     next_enabled = BooleanProperty(False)
     prev_enabled = BooleanProperty(False)
+    play_pause_btn_enabled = BooleanProperty(False)

@@ -111,6 +111,7 @@
             TransportIcon:
                 id: play_button
                 kind: "play" if not root.playing else "pause"
+                disabled: not root.play_pause_btn_enabled
                 size: dp(44), dp(44)
                 glyph_size: dp(16), dp(20)
                 color: [1,1,1,1] if not self.disabled else (.34, .34, .34, 1)

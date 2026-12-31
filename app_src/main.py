@@ -99,6 +99,7 @@ class MeloApp(App):
         self._setup_update_check_scheduler_and_bind_update_notification_listener()
         def check_if_service_survived_app_restart_then_update_ui():
             print(f"_start.main: {ServiceHelper.status}")
+            self.screen_manager.player_view_model._update_transport_callbacks()
             if ServiceHelper.status == "running":
                 # paint_ui_when_service_survives_app_restart will use song path gotten from service
                 ServiceHelper.tell_service_to_send_current_playing_song(

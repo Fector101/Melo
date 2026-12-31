@@ -46,6 +46,9 @@ class PlayerViewModel(EventDispatcher):
     #: Whether a track is loaded, so "previous" can restart or step back.
     can_prev = BooleanProperty(False)
 
+    #: Whether a track or self._player_repo.current_playlist exists, so play/pause btn can work
+    can_change_player_state = BooleanProperty(False)
+
     #: Whether the user is dragging the seek bar (the ticker keeps quiet).
     is_seeking = BooleanProperty(False)
 
@@ -422,9 +425,10 @@ class PlayerViewModel(EventDispatcher):
 
     def _update_transport_callbacks(self):
         tracks = self._player_repo.current_playlist
+        tracks_length = len(tracks)
 
-        can_next = self._index < len(tracks) - 1
-        can_prev = self._index > -1 if self._index is not None else False
+        can_next = self._index != -1 and self._index < tracks_length - 1
+        can_prev = self._index != -1
         # don't use self.current_track it depends on mainthread and notification doesn't need main UI thread
 
         self._playback_repository.set_transport_callbacks(
@@ -433,6 +437,7 @@ class PlayerViewModel(EventDispatcher):
         )
         self._set_can_next_ui_value(can_next)
         self._set_can_prev_ui_value(can_prev)
+        self._set_can_change_player_state_ui_value(bool(tracks_length))
 
     @mainthread
     def _set_can_next_ui_value(self, value):
@@ -441,6 +446,10 @@ class PlayerViewModel(EventDispatcher):
     @mainthread
     def _set_can_prev_ui_value(self, value):
         self.can_prev = value
+
+    @mainthread
+    def _set_can_change_player_state_ui_value(self, value):
+        self.can_change_player_state = value
 
 def _should_prev_button_only_restart_playing_song(_playback_repository):
     """Helper to check if when previous btn is clicked, should player go to previous song or restart current song"""
