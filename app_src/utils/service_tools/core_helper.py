@@ -10,7 +10,7 @@ import jnius.jnius
 from android_notify.config import get_package_name, on_android_platform, app_storage_path
 from android_notify.internal.java_classes import cast
 
-from utils.service_tools.full_duplex import BroadcastReceiverCustom, get_value_from_dict
+from utils.service_tools.full_duplex import BroadcastReceiverCustom, BroadcastSender, get_value_from_dict
 
 service_start_time = time.monotonic()
 
@@ -141,6 +141,7 @@ class ServiceHelperMeta(type):
 
 class ServiceHelper(metaclass=ServiceHelperMeta):
     service_name = "Meloplayer"
+    function_for_painting_ui_when_app_restarts_and_service_is_still_live = None
 
     def __init__(self):
         self._status = "idle"  # idle, starting, running, failed, ended
@@ -151,7 +152,7 @@ class ServiceHelper(metaclass=ServiceHelperMeta):
     @classmethod
     def start_via_thread(cls):
         self = cls()
-        
+
         self.status = "starting"
         start_service_in_thread(callback=self._set_status)
 
@@ -160,9 +161,15 @@ class ServiceHelper(metaclass=ServiceHelperMeta):
         print(f"status changed: {value}")
 
     def handle_service_state_action(self, dict_data):
+        print(f"handle_service_state_action: {dict_data}")
         value = get_value_from_dict(dict_data, "value")
-        print(f"handle_service_state_action: {value}")
+        source = get_value_from_dict(dict_data, "source")
+        is_playing = get_value_from_dict(dict_data, "is_playing")
+        print(f"handle_service_state_action: value:{value}, source:{source},is_playing:{is_playing}")
         self._set_status(value)
+        if source: # source only exists when service app restarts, after service survivces restart
+            # paint ui
+            self.function_for_painting_ui_when_app_restarts_and_service_is_still_live(track_path=source,is_playing=is_playing)
 
     @classmethod
     def is_running(cls):
@@ -186,6 +193,16 @@ class ServiceHelper(metaclass=ServiceHelperMeta):
     def status(self, value):
         self._status = value
 
+    @classmethod
+    def tell_service_to_send_current_playing_song(cls,callback):
+        # broadcast app UI restarted
+        bc_sender = BroadcastSender()
+        bc_sender.send_broadcast("listen_to_ui_restart",{})
+        cls.function_for_painting_ui_when_app_restarts_and_service_is_still_live = callback
+        # after this broadcast service sends a "service_state" broadcast which will be used to sync the right UI state 
+        # "service_state" br is handled by self.handle_service_state_action
+        # :( callback heaven, TODO implement proper "get" request
+
 
 def set_off_polling_thread_to_wait_for_service_to_enter_running_state(callback):
     from ui.widgets.spinner import remove_spinner
@@ -196,12 +213,16 @@ def set_off_polling_thread_to_wait_for_service_to_enter_running_state(callback):
             print("waiting for service to enter running state")
             if ServiceHelper.status == "running":
                 polling_ = False
+            elif ServiceHelper.status == "failed":
+                callback(False)
+                polling_ = False
         remove_spinner()
         callback(True)
         # callback(True) it's never going to be false,
         # I'm simply waiting for the python environment in the service to be done setting up
 
     threading.Thread(target=waiting_for_service_to_enter_running_state).start()
+
 
 
 def is_service_running(service_name):

@@ -86,13 +86,7 @@ class MeloApp(App):
         # I've tested this pattern on different Android versions and it works properly.
         self.on_intent()
         print(f"main: {ServiceHelper.status}")
-        if ServiceHelper.status == "running":
-            # tell player bar to update
-            print("TODO: tell player bar to update")
-            # get playing track
-            # self.screen_manager.player_view_model.display_new_track_from_service()
-            pass
-        elif ServiceHelper.status == "idle":
+        if ServiceHelper.status == "idle":
             ServiceHelper.start_via_thread() # 0.0024695396423339844
 
         Clock.schedule_once(self.screen_manager.setup_android_screens_inset, 0.3)
@@ -103,15 +97,22 @@ class MeloApp(App):
     def _start(self, _dt):
         logger.info("starting: permission requests")
         self._setup_update_check_scheduler_and_bind_update_notification_listener()
+        def check_if_service_survived_app_restart_then_update_ui():
+            print(f"_start.main: {ServiceHelper.status}")
+            if ServiceHelper.status == "running":
+                # paint_ui_when_service_survives_app_restart will use song path gotten from service
+                ServiceHelper.tell_service_to_send_current_playing_song(
+                    callback=self.screen_manager.player_view_model.paint_ui_when_service_survives_app_restart
+                )
 
         library_view_model = self.screen_manager.library_view_model
 
         def __ask_for_audio_permission_and_scan(*args):
             if not on_pydroid_app() and not MeloPermissions.has_audio_access():
                 library_view_model.set_status("Requesting audio access...")
-                MeloPermissions.request_audio_access(callback=lambda *_: library_view_model.scan())
+                MeloPermissions.request_audio_access(callback=lambda *_: library_view_model.scan(callback = check_if_service_survived_app_restart_then_update_ui))
             else:
-                library_view_model.scan()
+                library_view_model.scan(callback = check_if_service_survived_app_restart_then_update_ui)
 
         if not MeloPermissions.has_notification_access():
             library_view_model.set_status("Requesting Notification Access...")

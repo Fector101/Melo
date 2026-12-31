@@ -11,7 +11,7 @@ import threading
 from android_notify.config import on_android_platform, on_pydroid_app
 from kivy.clock import Clock, mainthread
 from kivy.event import EventDispatcher
-from kivy.properties import BooleanProperty, ListProperty, StringProperty
+from kivy.properties import BooleanProperty, ListProperty, StringProperty, ObjectProperty
 
 from utils.permissions import MeloPermissions
 
@@ -30,6 +30,9 @@ class LibraryViewModel(EventDispatcher):
     #: Whether a scan is running right now.
     is_scanning = BooleanProperty(False)
 
+    # this callback is useful for when app restarts and service survived, then UI state needs to aware
+    scan_callback = ObjectProperty(None, allownone=True)
+
     def __init__(self, library_repository, artwork_repository, player_repo,**kwargs):
         """
         :param library_repository: the :class:`LibraryRepository` to scan with.
@@ -46,7 +49,7 @@ class LibraryViewModel(EventDispatcher):
     # ------------------------------------------------------------------ #
     # Commands                                                            #
     # ------------------------------------------------------------------ #
-    def scan(self):
+    def scan(self, callback=None):
         """Scan the device for audio files.
 
         Asks for the audio permission first when it is missing. The scan
@@ -55,6 +58,9 @@ class LibraryViewModel(EventDispatcher):
         """
         if self._scan_in_progress:
             return
+
+        self.scan_callback = callback
+
         if not on_android_platform():# comment out to scan on desktop
             self.status_text = "Scanning needs Android (device example)"
             return
@@ -128,6 +134,9 @@ class LibraryViewModel(EventDispatcher):
                                 "Android 10+ without All Files Access, or no "
                                 "audio found")
             return
+        if self.scan_callback:
+            self.scan_callback() # check_if_service_survived_app_restart_then_update_ui
+
         self.status_text = f"{len(tracks)} songs added"
         if len(self.player_repo.current_playlist) == 0:
             self.player_repo.current_playlist = self.tracks

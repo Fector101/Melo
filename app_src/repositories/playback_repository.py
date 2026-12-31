@@ -382,7 +382,7 @@ class PlaybackRepository:
                 callback(status)
         if ServiceHelper.status == "failed":
             start_service_in_thread(callback=lambda state: ServiceHelper()._set_status(state))
-            # using _set_status to bypass setting `status` to "starting" in case service has an error starting
+            # using _set_status to bypass setting `status` to "starting" in ServiceHelper.start_via_thread()
             # to avoid infinite spinner
 
         if ServiceHelper.status == "starting":

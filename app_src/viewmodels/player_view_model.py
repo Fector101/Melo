@@ -94,6 +94,47 @@ class PlayerViewModel(EventDispatcher):
     # ------------------------------------------------------------------ #
     # Commands                                                            #
     # ------------------------------------------------------------------ #
+    def paint_ui_when_service_survives_app_restart(self, track_path, is_playing):
+        print("paint_ui_when_service_survives_app_restart")
+        if not self._library_viewmodel:
+            print("self._library_viewmodel does not exist can't repaint UI")
+            return
+
+        tracks = self._player_repo.current_playlist
+        index = -1
+        for e in tracks:
+            index += 1
+            if e.path == track_path:
+                print(f'found track:{e}')
+                self._index = index
+                break
+
+        if index == -1:
+            print(f"Index is {index}, Track no longer exists: {track_path}")
+            # returning because
+            # logical user will probably click another song because they deleted the track the service is currently playing before the restart
+            # when they click another track ui will update with regular flow
+            return
+
+        
+        self._player_repo.current_playlist = self._library_viewmodel.tracks
+        self._player_repo.playlist_query = ""  # playing from library screen playlist, not search queue playlist
+        self._player_repo.playback_source = "library"
+
+        
+        # self._load_current()
+        self._playback_repository.set_loop(self.loop_enabled)
+        self._playback_repository.pos_frm_service = 0
+        self._playback_repository.length_frm_service = 0
+        self._playback_repository.playing_state_frm_service = False
+        self._playback_repository._frm_service = True
+        self._playback_repository._sync_playing_state(is_playing)
+
+
+        self.start_ticking()
+        self._refresh_for_current()
+        
+
     def play_track(self, track):
         """Play ``track`` - a row of the list was tapped."""
         self.stop_ticking()
@@ -254,7 +295,7 @@ class PlayerViewModel(EventDispatcher):
         self.current_track = track  # -> the title, artist and cover
         self.duration = track.duration_seconds
         self.playlist_query = self._player_repo.playlist_query or ""
-        self.position = 0.0
+        self.position = self._playback_repository.get_position()
         self._pending_seek = None
         self._last_pos = 0.0
         self._library_viewmodel.set_status(f"Track {self._index + 1} / {len(self._player_repo.current_playlist)}")

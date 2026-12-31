@@ -79,12 +79,25 @@ def handle_loop_action(dict_data):
     looping = value
 
 
+def handle_listen_to_ui_restart_action(dict_data):
+    print("handle_listen_to_ui_restart_action")
+    # value = dict_data["value"]
+    # TODO send which queue `received_songs` is from so ui can use proper queue instead of library queue
+    bc_sender.send_broadcast("service_state",
+                                 {
+                                     "value": "running",
+                                     "source": current_sound_path, # source is only used on restart
+                                     "is_playing": sound.state == "play" if sound else False
+                                     # "list_of_songs": received_songs
+                                 })
+
 bc_sender = BroadcastSender()
 bc_receiver = BroadcastReceiverCustom()
 bc_receiver.attach_callback("song_change", handle_song_change_action)
 bc_receiver.attach_callback("state", handle_state_action)
 bc_receiver.attach_callback("pos", handle_pos_action)
 bc_receiver.attach_callback("loop", handle_loop_action)
+bc_receiver.attach_callback("listen_to_ui_restart", handle_listen_to_ui_restart_action)
 
 bc_receiver.start()
 
@@ -274,20 +287,12 @@ def thread_title_and_artist_retrieve(source, callback):
     threading.Thread(target=values_getter, daemon=True).start()
 
 
-def update_ui_activity_after_restart():
-    bc_sender.send_broadcast("service_state",
-                             {
-                                 "value": "running",
-                                 "source": current_sound_path,
-                                 "list_of_songs": received_songs
-                             })
-
-
 bc_sender.send_broadcast("service_state",
                          {
                              "value":"running",
-                             "source": current_sound_path,
-                             "list_of_songs":received_songs
+                             "source": '',
+                             "is_playing":""
+                             # "list_of_songs":received_songs
 })
 
 foreground_service_alive = True
