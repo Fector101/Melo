@@ -19,7 +19,8 @@ import logging
 from kivy._version import __version__  # type: ignore
 
 from android_notify.config import on_android_platform
-from utils.service_tools.core_helper import ServiceHelper, set_off_polling_thread_to_wait_for_service_to_enter_running_state
+from utils.service_tools.core_helper import ServiceHelper, \
+    set_off_polling_thread_to_wait_for_service_to_enter_running_state, start_service_in_thread
 from ui.widgets.spinner import show_spinner
 from utils.service_tools.full_duplex import BroadcastSender, BroadcastReceiverCustom, get_value_from_dict
 
@@ -368,7 +369,6 @@ class PlaybackRepository:
         self.pos_frm_service = 0
         self.length_frm_service = 0
         self.playing_state_frm_service = False
-        self._controller = True
         self._frm_service = True
         _send_new_track_and_play_queue(path, play_queue)
 
@@ -380,13 +380,21 @@ class PlaybackRepository:
             self._load_song_in_service(path, play_queue)
             if callback:
                 callback(status)
+        if ServiceHelper.status == "failed":
+            start_service_in_thread(callback=lambda state: ServiceHelper()._set_status(state))
+            # using _set_status to bypass setting `status` to "starting" in case service has an error starting
+            # to avoid infinite spinner
 
         if ServiceHelper.status == "starting":
             print("still initializing service, showing spinner and polling for \"running\" status")
+            self.release() #_stop_ui_sound_loader, this is for when UI is currently controlling SoundLoader,
+            # but android is ready to move to service this can happen when,
+            # the User stops the service too many times and android blocks it, then Melo successfully starts it 5 mins later
             show_spinner()
             set_off_polling_thread_to_wait_for_service_to_enter_running_state(callback=run_load_song_and_vm_callback)
             return
         elif ServiceHelper.status == "running":
+            self.release() # _stop_ui_sound_loader
             run_load_song_and_vm_callback(True)
             return
 

@@ -302,7 +302,7 @@ class PlayerViewModel(EventDispatcher):
         self.position = target_position
 
     def _on_tick(self, _dt):
-        if not self._playback_repository.has_controller:
+        if not self._playback_repository._frm_service and not self._playback_repository.has_controller:
             return
 
         length = self._playback_repository.get_length()
@@ -335,7 +335,7 @@ class PlayerViewModel(EventDispatcher):
         self._refresh_for_current()
         return True
 
-    def _on_track_end(self, source_from_fgs, *args):
+    def _on_track_end(self, source_from_fgs=None, *args):
         """The engine stopped on its own: the track is over."""
         logger.info("track end callback from native eos")
         self.start_ticking()

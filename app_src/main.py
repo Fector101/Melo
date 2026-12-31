@@ -85,10 +85,12 @@ class MeloApp(App):
         # Bouncing the Clock so it doesn't interfere with UI generation,
         # I've tested this pattern on different Android versions and it works properly.
         self.on_intent()
-        print(ServiceHelper.status)
+        print(f"main: {ServiceHelper.status}")
         if ServiceHelper.status == "running":
             # tell player bar to update
             print("TODO: tell player bar to update")
+            # get playing track
+            # self.screen_manager.player_view_model.display_new_track_from_service()
             pass
         elif ServiceHelper.status == "idle":
             ServiceHelper.start_via_thread() # 0.0024695396423339844
@@ -96,6 +98,7 @@ class MeloApp(App):
         Clock.schedule_once(self.screen_manager.setup_android_screens_inset, 0.3)
         Clock.schedule_once(self._start, 0.7)
         Clock.schedule_once(self._check_updates_later, 3)
+
     @mainthread
     def _start(self, _dt):
         logger.info("starting: permission requests")

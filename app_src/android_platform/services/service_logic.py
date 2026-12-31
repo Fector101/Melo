@@ -23,6 +23,7 @@ else:
 package = get_package_name()
 
 is_init=True
+current_sound_path = None
 current_sound_index = -1
 received_songs = []
 sound = None
@@ -32,6 +33,7 @@ looping=False
 
 
 def handle_song_change_action(dict_data):
+    print("handle_song_change_action")
     if not dict_data:
         print("Warning expected 'source:str' and 'list_of_songs:str[]'")
         return
@@ -175,8 +177,7 @@ def _start_seek_updates():
         {"length": sound.length, "pos": sound.get_pos()}
     )
     seek_interval = Clock.schedule_interval(
-        lambda dt: bc_sender.send_broadcast(
-            "display_current_playback_pos",
+        lambda dt: bc_sender.send_broadcast("display_current_playback_pos",
             {"length": sound.length, "pos": sound.get_pos()}
         ), TICK_INTERVAL)
 
@@ -197,13 +198,14 @@ def _release_sound(player):
 
 
 def play_song(source:str, list_of_songs:list):
-    global current_sound_index, received_songs, sound, notification, is_init
+    global current_sound_index, received_songs, sound, notification, is_init, current_sound_path
 
     _end_seek_updates()
     if sound is not None:
         _release_sound(sound)
 
     sound = SoundLoader.load(source, audio_output_provider="android")
+    current_sound_path = source
 
     if sound is None:
         print(f"[melo] SoundLoader.load returned None for {source!r}")
@@ -229,7 +231,6 @@ def play_song(source:str, list_of_songs:list):
     current_sound_index = list_of_songs.index(source)
     received_songs = list_of_songs
     _start_seek_updates()
-    print(f"current_sound_index: {current_sound_index}")
 
 
 def update_display_title_and_artist(title,artist):
@@ -273,7 +274,22 @@ def thread_title_and_artist_retrieve(source, callback):
     threading.Thread(target=values_getter, daemon=True).start()
 
 
-bc_sender.send_broadcast("service_state",{"value":"running"})
+def update_ui_activity_after_restart():
+    bc_sender.send_broadcast("service_state",
+                             {
+                                 "value": "running",
+                                 "source": current_sound_path,
+                                 "list_of_songs": received_songs
+                             })
+
+
+bc_sender.send_broadcast("service_state",
+                         {
+                             "value":"running",
+                             "source": current_sound_path,
+                             "list_of_songs":received_songs
+})
+
 foreground_service_alive = True
 while foreground_service_alive:
     deadline = time.monotonic() + 1
