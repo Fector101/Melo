@@ -7,16 +7,16 @@ engine's ``on_stop`` callback (see ``KivySoundController``), not the ticker.
 
 import logging
 import threading
+from sys import path
 
 from kivy.clock import Clock, mainthread
 
 from kivy.event import EventDispatcher
 from kivy.properties import BooleanProperty, NumericProperty, ObjectProperty, StringProperty
 
+from core.constants import TICK_INTERVAL, RESTART_AFTER
 logger = logging.getLogger("melo.player")
 
-TICK_INTERVAL = 0.25  # seconds between two progress updates
-RESTART_AFTER = 3.0  # "previous" restarts the track after this many seconds
 
 
 class PlayerViewModel(EventDispatcher):
@@ -94,8 +94,50 @@ class PlayerViewModel(EventDispatcher):
     # ------------------------------------------------------------------ #
     # Commands                                                            #
     # ------------------------------------------------------------------ #
+    def paint_ui_when_service_survives_app_restart(self, track_path, is_playing):
+        print("paint_ui_when_service_survives_app_restart")
+        if not self._library_viewmodel:
+            print("self._library_viewmodel does not exist can't repaint UI")
+            return
+
+        tracks = self._player_repo.current_playlist
+        index = -1
+        for e in tracks:
+            index += 1
+            if e.path == track_path:
+                print(f'found track:{e}')
+                self._index = index
+                break
+
+        if index == -1:
+            print(f"Index is {index}, Track no longer exists: {track_path}")
+            # returning because
+            # logical user will probably click another song because they deleted the track the service is currently playing before the restart
+            # when they click another track ui will update with regular flow
+            return
+
+        
+        self._player_repo.current_playlist = self._library_viewmodel.tracks
+        self._player_repo.playlist_query = ""  # playing from library screen playlist, not search queue playlist
+        self._player_repo.playback_source = "library"
+
+        
+        # self._load_current()
+        self._playback_repository.set_loop(self.loop_enabled)
+        self._playback_repository.pos_frm_service = 0
+        self._playback_repository.length_frm_service = 0
+        self._playback_repository.playing_state_frm_service = False
+        self._playback_repository._frm_service = True
+        self._playback_repository._sync_playing_state(is_playing)
+
+
+        self.start_ticking()
+        self._refresh_for_current()
+        
+
     def play_track(self, track):
         """Play ``track`` - a row of the list was tapped."""
+        self.stop_ticking()
         index = self._index_of(track)
         if index is None and any(candidate.path == track.path
                                  for candidate in self._library_viewmodel.tracks):
@@ -112,44 +154,48 @@ class PlayerViewModel(EventDispatcher):
 
     def toggle_play_pause(self):
         """Start or pause the playback."""
-        if not self._playback_repository.has_controller:
+        if not self._playback_repository.has_controller and not self._playback_repository._frm_service:
             # Nothing loaded yet - play the first track if we have any.
             tracks = self._player_repo.current_playlist
             if tracks and self._index < 0:
                 self._index = 0
                 self._load_current()
             return
-        if self._playback_repository.source is None:
-            return
         if self._playback_repository.is_playing:
             self._playback_repository.pause()
             self.stop_ticking()
-            logger.info("pause")
+            logger.info("pause btn clicked")
         else:
             self._playback_repository.play()
             self.start_ticking()
-            logger.info("play")
+            logger.info("play btn clicked")
         self._last_pos = self._playback_repository.get_position()
         self._playback_repository.sync_notification()
 
-    def next_track(self):
+    def next_track(self, callback = None):
         """Play the next track of the list."""
+        self.stop_ticking()
         tracks = self._player_repo.current_playlist
         if not tracks:
             return
         if self._index + 1 < len(tracks):
             self._index += 1
-            return self._load_current()
-        return False # did'nt advance
+            # return self._load_current()
+            self._load_current(callback=callback)
+            return
+        if callback:
+            callback(False) # didn't advance
         # else: end of list; loop-one repeats the player's track itself.
 
     def previous_track(self):
         """Play the previous track - or restart the current one."""
+        self.stop_ticking()
         tracks = self._player_repo.current_playlist
         if not tracks:
             return
         if _should_prev_button_only_restart_playing_song(self._playback_repository):
             self._restart_playing_song(resume=self._playback_repository.is_playing)
+            self.start_ticking()
             return
         if self._index > 0:
             self._index -= 1
@@ -163,8 +209,8 @@ class PlayerViewModel(EventDispatcher):
 
     def seek(self, seconds):
         """Jump to ``seconds`` of the loaded track."""
-        if not self._playback_repository.has_controller or self._playback_repository.source is None:
-            return
+        # if not self._playback_repository.has_controller or self._playback_repository.source is None:
+        #     return
         target = float(max(0.0, seconds))
         self._pending_seek = target
         self._last_pos = target
@@ -202,23 +248,36 @@ class PlayerViewModel(EventDispatcher):
                 return index
         return None
 
-    def _load_current(self):
+    def _load_current(self, callback=None):
         """Load the current track into the engine and start it."""
         track = self._current()
         if track is None:
-            return False
-        if not self._playback_repository.load(track.path):
-            logger.error("failed to load track: %s", track.path)
-            self._library_viewmodel.set_status(f"Failed to load: {track.display_title}")
-            return False
-        self._playback_repository.set_loop(self.loop_enabled)
-        logger.info("now playing: %s (%s)", track.display_title, track.path)
-        self.start_ticking()
-        self._playback_repository.play()
-        self._refresh_for_current()
-        self._update_transport_callbacks() # for _publish_now_playing notification update
-        self._publish_now_playing()
-        return True
+            if callback:
+                callback(False)
+
+        def _load_current_internal(success):
+            if success:
+                self._playback_repository.set_loop(self.loop_enabled)
+                logger.info("now playing: %s (%s)", track.display_title, track.path)
+                self.start_ticking()
+                if not self._playback_repository._frm_service:
+                    self._playback_repository.play()
+                self._refresh_for_current()
+                self._update_transport_callbacks() # for _publish_now_playing notification update
+                self._publish_now_playing()
+                if callback:
+                    callback(success)
+            else:
+                logger.error("failed to load track: %s", track.path)
+                self._library_viewmodel.set_status(f"Failed to load: {track.display_title}")
+                if callback:
+                    callback(success)
+
+        self._playback_repository.load(
+            path=track.path,
+            play_queue=self._player_repo.current_playlist,
+            callback=_load_current_internal
+        )
 
     def _publish_now_playing(self):
         """Show the current track in the media notification."""
@@ -236,7 +295,7 @@ class PlayerViewModel(EventDispatcher):
         self.current_track = track  # -> the title, artist and cover
         self.duration = track.duration_seconds
         self.playlist_query = self._player_repo.playlist_query or ""
-        self.position = 0.0
+        self.position = self._playback_repository.get_position()
         self._pending_seek = None
         self._last_pos = 0.0
         self._library_viewmodel.set_status(f"Track {self._index + 1} / {len(self._player_repo.current_playlist)}")
@@ -284,7 +343,7 @@ class PlayerViewModel(EventDispatcher):
         self.position = target_position
 
     def _on_tick(self, _dt):
-        if not self._playback_repository.has_controller:
+        if not self._playback_repository._frm_service and not self._playback_repository.has_controller:
             return
 
         length = self._playback_repository.get_length()
@@ -302,26 +361,44 @@ class PlayerViewModel(EventDispatcher):
                 return
 
         if not self.is_seeking:
-            self.position = min(pos, self.duration) if self.duration > 0 else pos
+            self.position = pos
+    
+    def display_new_track_from_service(self, source_from_fgs):
+        tracks = self._player_repo.current_playlist
+        i = 0
+        for e in tracks:
+            if e.path == source_from_fgs:
+                print(f'found track:{e}')
+                self._index = i
+                break
+            i += 1
+    
+        self._refresh_for_current()
+        return True
 
-    def _on_track_end(self, *args):
+    def _on_track_end(self, source_from_fgs=None, *args):
         """The engine stopped on its own: the track is over."""
         logger.info("track end callback from native eos")
         self.start_ticking()
         
-        if self.loop_enabled:
+        if not self._playback_repository._frm_service and self.loop_enabled:
             self._restart_playing_song()
             return
-        
-        advanced = self.next_track()
-        if advanced:
-            return
-        
-        # end of the playlist
-        self._playback_repository.seek(0)
-        self._playback_repository.pause()
-        self._reset_seek_ui()
-        self._playback_repository.sync_notification()
+
+        def end_of_track_internal(advanced_):
+            if advanced_:
+                return
+            else:
+                # end of the playlist
+                self._playback_repository.seek(0)
+                self._playback_repository.pause()
+                self._reset_seek_ui()
+                self._playback_repository.sync_notification()
+
+        if self._playback_repository._frm_service:
+            self.display_new_track_from_service(source_from_fgs)
+        else:
+            self.next_track(callback=end_of_track_internal)
 
     @mainthread
     def _reset_seek_ui(self):
@@ -368,4 +445,4 @@ class PlayerViewModel(EventDispatcher):
 def _should_prev_button_only_restart_playing_song(_playback_repository):
     """Helper to check if when previous btn is clicked, should player go to previous song or restart current song"""
     # If we're >3s into the current track, restart it instead.
-    return _playback_repository.has_controller and _playback_repository.get_position() > RESTART_AFTER
+    return (_playback_repository._frm_service or _playback_repository.has_controller) and _playback_repository.get_position() > RESTART_AFTER
