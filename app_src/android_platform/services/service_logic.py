@@ -11,7 +11,7 @@ from android_notify.internal.java_classes import Uri
 
 
 from core.constants import TICK_INTERVAL, RESTART_AFTER
-from utils.service_tools.full_duplex import BroadcastReceiverCustom, get_value_from_dict, BroadcastSender
+from utils.service_tools.service_bridge import BroadcastReceiverCustom, get_value_from_dict, BroadcastSender
 
 if on_android_platform():
     from android_notify.internal.java_classes import _LazyJavaClass

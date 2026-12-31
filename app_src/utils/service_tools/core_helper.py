@@ -10,7 +10,7 @@ import jnius.jnius
 from android_notify.config import get_package_name, on_android_platform, app_storage_path
 from android_notify.internal.java_classes import cast
 
-from utils.service_tools.full_duplex import BroadcastReceiverCustom, BroadcastSender, get_value_from_dict
+from utils.service_tools.service_bridge import BroadcastReceiverCustom, BroadcastSender, get_value_from_dict
 
 service_start_time = time.monotonic()
 

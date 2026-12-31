@@ -22,7 +22,7 @@ from android_notify.config import on_android_platform
 from utils.service_tools.core_helper import ServiceHelper, \
     set_off_polling_thread_to_wait_for_service_to_enter_running_state, start_service_in_thread
 from ui.widgets.spinner import show_spinner
-from utils.service_tools.full_duplex import BroadcastSender, BroadcastReceiverCustom, get_value_from_dict
+from utils.service_tools.service_bridge import BroadcastSender, BroadcastReceiverCustom, get_value_from_dict
 
 logger = logging.getLogger("melo.playback")
 
