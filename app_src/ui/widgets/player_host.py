@@ -31,6 +31,7 @@ class PlayerHost(FloatLayout):
         self.manager = manager
         self._screen = None
         self.search_query_banner = None
+        self._stored_height = 0
 
         self.player = Player()
         self.add_widget(self.player)
@@ -105,9 +106,13 @@ class PlayerHost(FloatLayout):
     def _place(self, *_):
         """Pin the bar to the bottom edge, above the navigation buttons."""
         bar = self.player
-        # bar.width = self.width
-        # bar.height = PLAYER_HEIGHT
-        y = self.inset_bottom if self.visible else -bar.height
+        if not self.visible:
+            self._stored_height = bar.height
+            bar.height = 0
+        elif self._stored_height:
+            bar.height = self._stored_height
+        
+        y = self.inset_bottom if self.visible else -self._stored_height
         # Child coordinates are relative to the host; the host itself fills
         # the root at (0, 0).
         bar.pos = (0, y)
