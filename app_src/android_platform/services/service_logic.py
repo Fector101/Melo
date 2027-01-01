@@ -48,6 +48,7 @@ def handle_song_change_action(dict_data):
 
 
 def handle_state_action(dict_data):
+    # basicaly a toogle play function
     value = get_value_from_dict(dict_data,"value")
     print(f"handle_state_action: {value}")
     if not sound:
@@ -91,6 +92,39 @@ def handle_listen_to_ui_restart_action(dict_data):
                                      # "list_of_songs": received_songs
                                  })
 
+
+def handle_task_removed_action():
+    # Android service callback: task swiped away from recents.
+    # Add swipe-away behavior here (runs in the service process).
+    print("[melo] onTaskRemoved: app task swiped away")
+    handle_state_action({"value": "pause"})
+
+
+_task_removed_listener = None
+
+
+def _register_task_removed_listener():
+    global _task_removed_listener
+    if not on_android_platform():
+        return
+    try:
+        from jnius import PythonJavaClass, java_method, autoclass as _autoclass
+
+        class _TaskRemovedListener(PythonJavaClass):
+            __javainterfaces__ = ['org/melo/service/TaskRemovedBridge$TaskRemovedListener']
+            __javacontext__ = 'app'
+
+            @java_method('()V')
+            def onTaskRemoved(self):
+                handle_task_removed_action()
+
+        TaskRemovedBridge = _autoclass('org.melo.service.TaskRemovedBridge')
+        _task_removed_listener = _TaskRemovedListener()
+        TaskRemovedBridge.setListener(_task_removed_listener)
+        print("[melo] TaskRemoved listener registered")
+    except Exception as error:
+        print(f"[melo] TaskRemoved listener not registered: {error}")
+
 bc_sender = BroadcastSender()
 bc_receiver = BroadcastReceiverCustom()
 bc_receiver.attach_callback("song_change", handle_song_change_action)
@@ -100,6 +134,7 @@ bc_receiver.attach_callback("loop", handle_loop_action)
 bc_receiver.attach_callback("listen_to_ui_restart", handle_listen_to_ui_restart_action)
 
 bc_receiver.start()
+_register_task_removed_listener()
 
 
 # TODO End service if not in play state for >= 4 hours

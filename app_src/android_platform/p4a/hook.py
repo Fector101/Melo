@@ -66,6 +66,7 @@ def after_apk_build(toolchain):
     _inject_file_provider(manifest_path)
     _inject_network_xml_for_tests(manifest_path)
     fgs_patch.patch_service_tag(toolchain)
+    fgs_patch.patch_service_java(toolchain)
     print(f"content: {manifest_path.read_text(encoding='utf-8')}")
     print("--------------------------\n")
 

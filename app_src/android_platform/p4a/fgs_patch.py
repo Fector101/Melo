@@ -4,6 +4,25 @@ from pathlib import Path
 package = "io.github.fector101.melo"
 FOREGROUND_SERVICE_NAME = f"{package}.ServiceMeloplayer"
 
+TASK_REMOVED_MARKER = "TaskRemovedBridge.dispatch()"
+TASK_REMOVED_BLOCK = """    @Override
+    public void onTaskRemoved(android.content.Intent rootIntent) {
+        try {
+            org.melo.service.TaskRemovedBridge.dispatch();
+        } catch (Throwable e) {
+            android.util.Log.w("python-service", "onTaskRemoved dispatch failed", e);
+        }
+        super.onTaskRemoved(rootIntent);
+    }
+"""
+TASK_REMOVED_ANCHORS = [
+    """    @Override
+    public void onDestroy() {""",
+    """    @Override
+    protected Intent getThisDefaultIntent(Context ctx, String pythonServiceArgument) {""",
+    """    static public void stop(Context ctx) {""",
+]
+
 
 def _inject_stop_with_task(manifest_path):
     """Keep Melo's media foreground service alive when its task is removed.
@@ -52,9 +71,42 @@ def _inject_stop_with_task(manifest_path):
     manifest_path.write_text(patched, encoding="utf-8")
     print(f"Added android:stopWithTask=false to {FOREGROUND_SERVICE_NAME}")
 
-def patch_service_tag(toolchain):
-    """Patch the dist Java sources immediately before Gradle compiles them."""
 
+def _inject_task_removed_override(service_java_path):
+    """Forward Android Service.onTaskRemoved() to the Python bridge."""
+    service_java_path = Path(service_java_path)
+    source = service_java_path.read_text(encoding="utf-8")
+
+    if TASK_REMOVED_MARKER in source:
+        print(f"onTaskRemoved bridge already present in {service_java_path}")
+        return
+
+    anchor = next((candidate for candidate in TASK_REMOVED_ANCHORS if candidate in source), None)
+    if anchor is None:
+        raise RuntimeError(
+            f"Cannot inject onTaskRemoved into {service_java_path}: anchor not found. "
+            "Refusing to build: update the p4a hook to match the new p4a source."
+        )
+
+    patched = source.replace(anchor, TASK_REMOVED_BLOCK + "\n" + anchor, 1)
+    service_java_path.write_text(patched, encoding="utf-8")
+    print(f"Injected onTaskRemoved bridge into {service_java_path}")
+
+
+def patch_service_java(toolchain):
+    """Patch generated service Java before Gradle compiles it."""
+    service_java_path = (
+        Path(toolchain._dist.dist_dir)
+        / "src" / "main" / "java"
+        / "io" / "github" / "fector101" / "melo"
+        / "ServiceMeloplayer.java"
+    )
+    _inject_task_removed_override(service_java_path)
+
+
+def patch_service_tag(toolchain):
+    """Patch the dist manifest before Gradle assembles the APK."""
     manifest_path = Path(toolchain._dist.dist_dir) / "src" / "main" / "AndroidManifest.xml"
     _inject_stop_with_task(manifest_path)
-    print(f"Patched Service tag so swipe away doesn't close it")
+    print("Patched Service tag so swipe away doesn't close it")
+
