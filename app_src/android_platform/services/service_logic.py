@@ -180,19 +180,24 @@ def _play_state_changed(*args):
     bc_sender.send_broadcast("display_current_playback_state", {"value": sound_state})
 
 
+
+
+def _broadcast_pos():
+    if not sound:
+        return
+    pos = sound.get_pos()
+    length = sound.length
+    bc_sender.send_broadcast("display_current_playback_pos", {"length": length, "pos": pos})
+
+
 def _start_seek_updates():
     global seek_interval, sound
     _end_seek_updates()
     if not sound:
         return
 
-    bc_sender.send_broadcast("display_current_playback_pos",
-        {"length": sound.length, "pos": sound.get_pos()}
-    )
-    seek_interval = Clock.schedule_interval(
-        lambda dt: bc_sender.send_broadcast("display_current_playback_pos",
-            {"length": sound.length, "pos": sound.get_pos()}
-        ), TICK_INTERVAL)
+    _broadcast_pos()
+    seek_interval = Clock.schedule_interval(lambda dt: _broadcast_pos(), TICK_INTERVAL)
 
 
 def _end_seek_updates():

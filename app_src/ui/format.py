@@ -3,7 +3,7 @@
 
 def format_duration(seconds):
     """``125`` -> ``'2:05'``."""
-    seconds = int(max(0, seconds or 0))
+    seconds = int(seconds or 0)
     # return f"{seconds // 60}:{seconds % 60:02d}"
     t=f"{seconds // 60}:{seconds % 60:02d}"
     h=seconds//(60*60)
