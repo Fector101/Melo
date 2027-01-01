@@ -32,14 +32,24 @@ def get_media_metadata_retriever():
     """
     global _retriever_class, _retriever_loaded
 
-    if not _retriever_loaded:
+    if _retriever_loaded:
+        return _retriever_class
+
+    if autoclass is None:
         _retriever_loaded = True
-        if autoclass is not None:
-            try:
-                _retriever_class = autoclass("android.media.MediaMetadataRetriever")
-            except Exception as error:  # pragma: no cover - Android only
-                logger.warning("no MediaMetadataRetriever: %s", error)
-                _retriever_class = None
+        return None
+
+    # Load first, then publish. Multiple threads may race to load on first
+    # use, but that is harmless; publishing before load would expose a None
+    # class and cause artwork misses.
+    try:
+        cls = autoclass("android.media.MediaMetadataRetriever")
+    except Exception as error:  # pragma: no cover - Android only
+        logger.warning("no MediaMetadataRetriever: %s", error)
+        cls = None
+
+    _retriever_class = cls
+    _retriever_loaded = True
     return _retriever_class
 
 

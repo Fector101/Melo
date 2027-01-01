@@ -169,7 +169,11 @@ class ServiceHelper(metaclass=ServiceHelperMeta):
         self._set_status(value)
         if source: # source only exists when service app restarts, after service survivces restart
             # paint ui
-            self.function_for_painting_ui_when_app_restarts_and_service_is_still_live(track_path=source,is_playing=is_playing)
+            callback = self.function_for_painting_ui_when_app_restarts_and_service_is_still_live
+            if callback is not None:
+                callback(track_path=source, is_playing=is_playing)
+            else:
+                print("Logic Error, No restart UI callback registered for service")
 
     @classmethod
     def is_running(cls):
@@ -196,9 +200,9 @@ class ServiceHelper(metaclass=ServiceHelperMeta):
     @classmethod
     def tell_service_to_send_current_playing_song(cls,callback):
         # broadcast app UI restarted
+        cls.function_for_painting_ui_when_app_restarts_and_service_is_still_live = callback
         bc_sender = BroadcastSender()
         bc_sender.send_broadcast("listen_to_ui_restart",{})
-        cls.function_for_painting_ui_when_app_restarts_and_service_is_still_live = callback
         # after this broadcast service sends a "service_state" broadcast which will be used to sync the right UI state 
         # "service_state" br is handled by self.handle_service_state_action
         # :( callback heaven, TODO implement proper "get" request

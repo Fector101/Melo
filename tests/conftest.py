@@ -31,6 +31,7 @@ class FakePlayback:
     def __init__(self):
         self.loaded = None
         self.playing = False
+        self._frm_service = False
         self.position = 0.0
         self.length = 0.0
         self.loop = False
@@ -48,6 +49,10 @@ class FakePlayback:
 
     def set_on_playing_state_change(self, callback):
         self.on_playing_state_change = callback
+
+    def _sync_playing_state(self, playing):
+        self.playing = bool(playing)
+        self._notify_playing_state()
 
     def set_transport_callbacks(self, on_next=None, on_previous=None):
         self.on_next = on_next
@@ -70,9 +75,11 @@ class FakePlayback:
     def is_playing(self):
         return self.playing
 
-    def load(self, path):
+    def load(self, path, play_queue=None, callback=None):
         self.loaded = path
         self.position = 0.0
+        if callback is not None:
+            callback(True)
         return True
 
     def play(self):
