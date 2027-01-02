@@ -40,6 +40,7 @@ services = Meloplayer:./android_platform/services/player_main.py:foreground:stic
 
 android.api = 36
 android.ndk = 29
+android.accept_sdk_license = True
 p4a.branch = develop
 
 

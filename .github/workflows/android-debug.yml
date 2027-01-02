@@ -107,33 +107,6 @@ jobs:
           restore-keys: |
             android-sdk-${{ runner.os }}-
 
-      - name: Prepare Android SDK folder
-        run: mkdir -p ~/.buildozer/android/platform/android-sdk
-
-      - name: Install Android cmdline tools
-        run: |
-          set -euo pipefail
-          SDK="$HOME/.buildozer/android/platform/android-sdk"
-          if [ -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
-            echo "cmdline-tools already present (cache hit)"
-            exit 0
-          fi
-          cd "$SDK"
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q commandlinetools-linux-*.zip
-          rm -rf cmdline-tools/latest
-          mkdir -p cmdline-tools/latest
-          mv cmdline-tools/bin cmdline-tools/lib \
-            cmdline-tools/NOTICE.txt cmdline-tools/source.properties \
-            cmdline-tools/latest/
-          rm -f commandlinetools-linux-*.zip
-          mkdir -p tools/bin
-          ln -sf "$SDK/cmdline-tools/latest/bin/sdkmanager" tools/bin/sdkmanager
-          ln -sf "$SDK/cmdline-tools/latest/bin/avdmanager" tools/bin/avdmanager
-
-      - name: Accept Android licenses
-        run: yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --licenses
-
       - name: Use the shared debug keystore (optional)
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}

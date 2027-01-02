@@ -81,40 +81,14 @@ jobs:
 
       - name: Setup Python + Buildozer
         run: |
-          python3 -m venv venv
-          source venv/bin/activate
-          pip install --upgrade pip
           pip install "git+https://github.com/AccelQuasarDragon/buildozer.git@bed510d3d0c728dee2fc0282d7e4e236883afa5d" \
             Cython==0.29.34 legacy-cgi setuptools
-
-      - name: Prepare Android SDK folder
-        run: mkdir -p ~/.buildozer/android/platform/android-sdk
-
-      - name: Install Android cmdline tools
-        run: |
-          set -euo pipefail
-          SDK="$HOME/.buildozer/android/platform/android-sdk"
-          cd "$SDK"
-          wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q commandlinetools-linux-*.zip
-          rm -rf cmdline-tools/latest
-          mkdir -p cmdline-tools/latest
-          mv cmdline-tools/bin cmdline-tools/lib \
-            cmdline-tools/NOTICE.txt cmdline-tools/source.properties \
-            cmdline-tools/latest/
-          mkdir -p tools/bin
-          ln -sf "$SDK/cmdline-tools/latest/bin/sdkmanager" tools/bin/sdkmanager
-          ln -sf "$SDK/cmdline-tools/latest/bin/avdmanager" tools/bin/avdmanager
-
-      - name: Accept Android licenses
-        run: yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --licenses
 
       - name: Build the release APK
         env:
           PROFILE: ${{ matrix.profile }}
         run: |
           set -euo pipefail
-          source venv/bin/activate
           if [ -n "${PROFILE}" ]; then
             buildozer --profile "${PROFILE}" android release
           else
