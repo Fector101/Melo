@@ -53,6 +53,7 @@ def handle_state_action(dict_data):
     print(f"handle_state_action: {value}")
     if not sound:
         print("No sound object")
+        return
 
     if sound.state == "pause":
         sound.resume()
@@ -100,30 +101,19 @@ def handle_task_removed_action():
     handle_state_action({"value": "pause"})
 
 
-_task_removed_listener = None
-
-
 def _register_task_removed_listener():
-    global _task_removed_listener
     if not on_android_platform():
         return
     try:
-        from jnius import PythonJavaClass, java_method, autoclass as _autoclass
+        from android.service import on_task_removed
 
-        class _TaskRemovedListener(PythonJavaClass):
-            __javainterfaces__ = ['org/melo/service/TaskRemovedBridge$TaskRemovedListener']
-            __javacontext__ = 'app'
+        @on_task_removed
+        def _handle_task_removed(root_intent):
+            handle_task_removed_action()
 
-            @java_method('()V')
-            def onTaskRemoved(self):
-                handle_task_removed_action()
-
-        TaskRemovedBridge = _autoclass('org.melo.service.TaskRemovedBridge')
-        _task_removed_listener = _TaskRemovedListener()
-        TaskRemovedBridge.setListener(_task_removed_listener)
-        print("[melo] TaskRemoved listener registered")
+        print("[melo] native on_task_removed listener registered")
     except Exception as error:
-        print(f"[melo] TaskRemoved listener not registered: {error}")
+        print(f"[melo] native on_task_removed listener not registered: {error}")
 
 bc_sender = BroadcastSender()
 bc_receiver = BroadcastReceiverCustom()
